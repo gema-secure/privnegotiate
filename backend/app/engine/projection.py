@@ -5,6 +5,7 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.engine.attribute_dependencies import current_pending_attribute_checks
 from app.engine.attributes import candidate_attribute_rows
 from app.engine.constraints_service import proposer_member_id
 from app.engine.loading import (
@@ -104,6 +105,14 @@ def _active_result(db: Session, negotiation: Negotiation) -> RoundResult | None:
     ).one_or_none()
 
 
+def _explanation_code(result: RoundResult) -> str:
+    if (result.diagnostics or {}).get("pending_attribute_checks"):
+        return "ATTRIBUTE_CONFIRMATION_REQUIRED"
+    if result.solver_status == "OPTIMAL":
+        return "OPTIMAL_ESTIMATE"
+    return "FEASIBLE_ESTIMATE"
+
+
 def build_public_view(db: Session, negotiation: Negotiation) -> PublicNegotiationView:
     from app.schemas.public_views import MembershipSummary
     members = db.scalars(select(Member).where(Member.negotiation_id == negotiation.id)).all()
@@ -133,19 +142,45 @@ def build_public_view(db: Session, negotiation: Negotiation) -> PublicNegotiatio
     if (result is not None and result.candidate_ids
             and result.constraint_version == negotiation.constraint_version
             and result.decision_config_version == negotiation.decision_config_version):
+        diagnostics = result.diagnostics or {}
+        if "pending_attribute_checks" in diagnostics:
+            pending_checks = diagnostics.get("pending_attribute_checks") or []
+        else:
+            pending_checks = [
+                item.as_dict()
+                for item in current_pending_attribute_checks(db, negotiation, result)
+            ]
         recommendation = PublicResultView(
             result_version=result.result_version,
+            candidate_version=result.candidate_version,
+            input_revision=result.input_revision,
             candidate_ids=list(result.candidate_ids),
             total_cost_cents=result.total_cost_cents,
             source="optimal" if result.solver_status == "OPTIMAL" else "feasible",
             is_baseline=negotiation.algorithm_profile != "mean_fair_v1",
+            solver_status=result.solver_status,
+            stopping_reason=diagnostics.get("stopping_reason"),
+            explanation_code=(
+                "ATTRIBUTE_CONFIRMATION_REQUIRED"
+                if pending_checks
+                else _explanation_code(result)
+            ),
+            absolute_gap=result.absolute_gap,
+            quantization_bound=result.quantization_bound,
+            requires_attribute_confirmation=bool(pending_checks),
+            unconfirmed_candidate_ids=sorted({
+                candidate_id
+                for check in pending_checks
+                for candidate_id in check.get("unconfirmed_candidate_ids", [])
+            }),
+            diff_summary=dict(result.diff_summary or {}),
         )
 
     reason = None
     if recommendation is None:
         if negotiation.status in COMPUTING_STATUSES:
             reason = "computing"
-        elif negotiation.status in {"CREATED", "COLLECTING_BOTTOMLINE"}:
+        elif negotiation.status in {"CREATED", "PREPARING", "COLLECTING_BOTTOMLINE"}:
             reason = "collecting"
         elif negotiation.status in {"INFEASIBLE", "RETRY_OR_REVIEW", "ADJUSTING"}:
             reason = None
@@ -168,6 +203,14 @@ def build_public_view(db: Session, negotiation: Negotiation) -> PublicNegotiatio
     return PublicNegotiationView(
         negotiation_id=negotiation.id,
         title=negotiation.title,
+        scenario_key=negotiation.scenario_key or "generic",
+        scenario_version=negotiation.scenario_version or 1,
+        candidate_source=negotiation.candidate_source or "provided",
+        candidate_version=negotiation.candidate_version or 0,
+        requirements_version=negotiation.requirements_version or 1,
+        input_revision=negotiation.input_revision or 1,
+        mediation_phase=negotiation.mediation_phase,
+        domain_config=dict(negotiation.domain_config or {}),
         status=negotiation.status,
         round_no=negotiation.round_no,
         membership=MembershipSummary(
@@ -403,6 +446,10 @@ def build_my_view(
         round_no=negotiation.round_no,
         conditions=_conditions(negotiation),
         decision_config_version=negotiation.decision_config_version,
+        candidate_version=negotiation.candidate_version or 0,
+        requirements_version=negotiation.requirements_version or 1,
+        input_revision=negotiation.input_revision or 1,
+        mediation_phase=negotiation.mediation_phase,
         question_batch=question_batch,
         constraints=my_constraints,
         bottomline_status=member.bottomline_status,
@@ -448,7 +495,9 @@ def build_history(
     results = {
         row.round_no: row
         for row in db.scalars(
-            select(RoundResult).where(RoundResult.negotiation_id == negotiation.id)
+            select(RoundResult)
+            .where(RoundResult.negotiation_id == negotiation.id)
+            .order_by(RoundResult.result_version)
         ).all()
     }
 
@@ -477,6 +526,7 @@ def build_history(
                 result_version=result.result_version if result else None,
                 result_candidate_ids=list(result.candidate_ids or []) if result else [],
                 result_total_cost_cents=result.total_cost_cents if result else None,
+                explanation_code=_explanation_code(result) if result else None,
             )
         )
     return entries

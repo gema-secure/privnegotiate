@@ -11,7 +11,12 @@ from typing import Any, Literal, Mapping
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.constraints.compiler import CompileError, compile_constraints
+from app.constraints.compiler import (
+    CompileError,
+    PendingAttributeCheck,
+    compile_constraints,
+    pending_for_selection,
+)
 from app.constraints.dsl import ConfirmedConstraint, Member as DslMember
 from app.constraints.dsl import Candidate as DslCandidate
 from app.constraints.validation import precheck, verify_selection
@@ -110,6 +115,7 @@ class Computation:
     challenge_pool: Mapping[str, Any] = field(default_factory=dict)
     bound_report: Mapping[str, Any] = field(default_factory=dict)
     question_plan: QuestionPlan | None = None
+    pending_attribute_checks: tuple[PendingAttributeCheck, ...] = ()
 
 
 def solver_config(negotiation: Negotiation) -> SolverConfig:
@@ -171,7 +177,7 @@ def _new_explicit_evidence(
 
 def begin_round_close(
     db: Session, negotiation: Negotiation, actor: Member, *, commit: bool = True,
-    initial: bool = False,
+    initial: bool = False, attribute_refresh: bool = False,
 ) -> RoundSnapshot:
     """第一阶段事务：标 CLOSING、冻结截止与版本；迟到回答此后被拒绝。"""
     negotiation = db.get(Negotiation, negotiation.id, with_for_update=True, populate_existing=True)
@@ -179,7 +185,10 @@ def begin_round_close(
     job_status = "CHECKING_FEASIBILITY" if initial else "CLOSING"
     event_type = "FEASIBILITY_CHECKING" if initial else "ROUND_CLOSING"
     resuming = negotiation.status == job_status
-    if not initial and negotiation.status not in {"ASKING", "ANSWERING", "RETRY_OR_REVIEW", "CLOSING"}:
+    refresh_statuses = {"PRIVATE_CONFIRM", "BEST_EFFORT"} if attribute_refresh else set()
+    if not initial and negotiation.status not in (
+        {"ASKING", "ANSWERING", "RETRY_OR_REVIEW", "CLOSING"} | refresh_statuses
+    ):
         raise conflict("ROUND_NOT_CLOSABLE", f"当前状态 {negotiation.status} 不能封轮")
 
     round_no = negotiation.round_no
@@ -398,6 +407,7 @@ def _computation_from(snapshot, model, result: SolveResult, scale) -> Computatio
         stable_count=_stable_count(snapshot, result),
         message=result.message,
         scale=scale,
+        pending_attribute_checks=pending_for_selection(model, result.candidate_ids),
     )
 
 
@@ -537,6 +547,16 @@ def commit_round(
         )
         or 0
     ) + 1
+    previous = latest_result(db, negotiation.id)
+    previous_ids = set(previous.candidate_ids or ()) if previous is not None else set()
+    current_ids = set(computation.candidate_ids)
+    diff_summary = {
+        "previous_result_version": previous.result_version if previous else None,
+        "candidate_version": negotiation.candidate_version,
+        "added_candidate_ids": sorted(current_ids - previous_ids),
+        "removed_candidate_ids": sorted(previous_ids - current_ids),
+        "changed": previous is not None and previous_ids != current_ids,
+    }
     row = RoundResult(
         negotiation_id=negotiation.id,
         round_no=snapshot.round_no,
@@ -545,6 +565,9 @@ def commit_round(
         state_version=snapshot.state_version,
         constraint_version=snapshot.constraint_version,
         decision_config_version=snapshot.decision_config_version,
+        candidate_version=negotiation.candidate_version,
+        input_revision=negotiation.input_revision,
+        diff_summary=diff_summary,
         candidate_ids=list(computation.candidate_ids),
         total_cost_cents=computation.total_cost_cents,
         solver_status=computation.solver_status,
@@ -559,6 +582,9 @@ def commit_round(
         audit_ref=f"event:{snapshot.input_event_cutoff}",
         diagnostics={
             "audit": _audit_record(snapshot, computation),
+            "pending_attribute_checks": [
+                item.as_dict() for item in computation.pending_attribute_checks
+            ],
             "challenge_pool": dict(computation.challenge_pool),
             "bound_report": dict(computation.bound_report),
             "question_plan": (

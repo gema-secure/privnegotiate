@@ -57,6 +57,22 @@ class Negotiation(Base):
     algorithm_profile: Mapped[str] = mapped_column(
         String(32), nullable=False, default="mean_fair_v1"
     )
+    scenario_key: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="generic"
+    )
+    scenario_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    candidate_source: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="provided"
+    )
+    candidate_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    requirements_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1
+    )
+    input_revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    mediation_phase: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    domain_config: Mapped[dict[str, Any]] = mapped_column(
+        JSON, nullable=False, default=dict
+    )
     config_json: Mapped[dict[str, Any]] = mapped_column(
         JSON, nullable=False, default=dict
     )
@@ -291,7 +307,7 @@ class QuestionAnswer(Base):
 class RoundResult(Base):
     __tablename__ = "round_result"
     __table_args__ = (
-        UniqueConstraint("negotiation_id", "round_no", name="uq_result_round"),
+        Index("ix_result_negotiation_round", "negotiation_id", "round_no"),
         UniqueConstraint(
             "negotiation_id", "result_version", name="uq_result_negotiation_version"
         ),
@@ -309,6 +325,9 @@ class RoundResult(Base):
     state_version: Mapped[int] = mapped_column(Integer, nullable=False)
     constraint_version: Mapped[int] = mapped_column(Integer, nullable=False)
     decision_config_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    candidate_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    input_revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    diff_summary: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     candidate_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     total_cost_cents: Mapped[int] = mapped_column(BigInteger, nullable=False)
     solver_status: Mapped[str] = mapped_column(String(16), nullable=False)
@@ -399,6 +418,147 @@ class InitiatorDecision(Base):
         ForeignKey("member.id"), nullable=False
     )
     event_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+class Requirement(Base):
+    """成员本人确认的结构化需求；私密原文与共享标签分字段边界保存。"""
+
+    __tablename__ = "requirement"
+    __table_args__ = (
+        UniqueConstraint(
+            "negotiation_id",
+            "member_id",
+            "issue_key",
+            name="uq_requirement_member_issue",
+        ),
+        Index("ix_requirement_negotiation_member", "negotiation_id", "member_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    negotiation_id: Mapped[int] = mapped_column(
+        ForeignKey("negotiation.id"), nullable=False
+    )
+    member_id: Mapped[int] = mapped_column(ForeignKey("member.id"), nullable=False)
+    issue_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    scope: Mapped[str] = mapped_column(String(16), nullable=False, default="personal")
+    strength: Mapped[str] = mapped_column(String(8), nullable=False, default="hard")
+    operator: Mapped[str] = mapped_column(String(16), nullable=False)
+    value: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="confirmed")
+    share_scope: Mapped[str] = mapped_column(String(16), nullable=False, default="private")
+    source: Mapped[str] = mapped_column(String(16), nullable=False, default="manual")
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
+    )
+
+
+class CandidateDraft(Base):
+    """候选草稿：未共享只对创建者可见，发布前不进入求解池。"""
+
+    __tablename__ = "candidate_draft"
+    __table_args__ = (
+        Index("ix_draft_negotiation_status", "negotiation_id", "status"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    negotiation_id: Mapped[int] = mapped_column(
+        ForeignKey("negotiation.id"), nullable=False
+    )
+    created_by_member_id: Mapped[int] = mapped_column(
+        ForeignKey("member.id"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    scenario_key: Mapped[str] = mapped_column(String(32), nullable=False)
+    attributes: Mapped[dict[str, Any]] = mapped_column(
+        JSON, nullable=False, default=dict
+    )
+    cost_cents: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    cost_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="unknown"
+    )
+    source: Mapped[str] = mapped_column(String(16), nullable=False, default="manual")
+    source_note: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    requires_confirmation: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True
+    )
+    degraded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    degraded_reason: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    trace_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    shared: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="draft")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+
+class ConflictRecord(Base):
+    """服务端私密冲突关联；公共投影只允许暴露必要状态。"""
+
+    __tablename__ = "conflict_record"
+    __table_args__ = (
+        UniqueConstraint(
+            "negotiation_id", "conflict_key", name="uq_conflict_negotiation_key"
+        ),
+        Index("ix_conflict_negotiation_status", "negotiation_id", "status"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    negotiation_id: Mapped[int] = mapped_column(
+        ForeignKey("negotiation.id"), nullable=False
+    )
+    conflict_key: Mapped[str] = mapped_column(String(80), nullable=False)
+    type: Mapped[str] = mapped_column(String(16), nullable=False)
+    rule_evidence: Mapped[dict[str, Any]] = mapped_column(
+        JSON, nullable=False, default=dict
+    )
+    member_ids: Mapped[list[int]] = mapped_column(JSON, nullable=False, default=list)
+    candidate_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    requirements_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1
+    )
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="open")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+
+class ProposalFeedback(Base):
+    """提案反馈：原因默认私密；接受动作必须委托现有确认逻辑。"""
+
+    __tablename__ = "proposal_feedback"
+    __table_args__ = (
+        UniqueConstraint(
+            "member_id", "request_id", name="uq_feedback_member_request"
+        ),
+        Index("ix_feedback_negotiation_version", "negotiation_id", "result_version"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    negotiation_id: Mapped[int] = mapped_column(
+        ForeignKey("negotiation.id"), nullable=False
+    )
+    member_id: Mapped[int] = mapped_column(ForeignKey("member.id"), nullable=False)
+    result_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    decision: Mapped[str] = mapped_column(String(16), nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    adjustment_request: Mapped[dict[str, Any]] = mapped_column(
+        JSON, nullable=False, default=dict
+    )
+    revision_suggestion: Mapped[str | None] = mapped_column(Text, nullable=True)
+    revision_source: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    degraded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    degraded_reason: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    share_scope: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="private"
+    )
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="recorded")
+    request_id: Mapped[str] = mapped_column(String(64), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
     )

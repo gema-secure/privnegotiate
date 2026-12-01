@@ -40,7 +40,7 @@ def correct_candidate_attributes(
     candidate_public_id: str,
     command,
     actor: Member,
-) -> Candidate:
+) -> tuple[Candidate, bool]:
     """发起者修正菜品属性：只改事实，不触碰任何成员底线。"""
     if actor.role != "initiator":
         raise forbidden("INITIATOR_ONLY", "只有发起者可以修正菜品属性")
@@ -64,6 +64,7 @@ def correct_candidate_attributes(
         ).all()
     }
     changed: list[dict] = []
+    fact_changed = False
     for item in command.attributes:
         row = existing.get(item.key)
         new_state = item.state.value
@@ -94,6 +95,8 @@ def correct_candidate_attributes(
                 )
             )
             changed.append({"key": item.key, "from": None, "to": new_state})
+            if new_state != "unknown":
+                fact_changed = True
             continue
 
         previous_state = row.state
@@ -119,11 +122,14 @@ def correct_candidate_attributes(
             )
         )
         changed.append({"key": item.key, "from": previous_state, "to": new_state})
+        if previous_state != new_state:
+            fact_changed = True
 
     candidate.metadata_version = (candidate.metadata_version or 1) + 1
     negotiation.state_version += 1
     # 属性事实变化使既有推荐确认与稳定计数失效，需重新计算。
-    negotiation.decision_config_version += 1
+    if fact_changed:
+        negotiation.decision_config_version += 1
     append_event(
         db,
         negotiation,
@@ -132,4 +138,4 @@ def correct_candidate_attributes(
         actor_member_id=actor.id,
     )
     db.commit()
-    return candidate
+    return candidate, fact_changed
