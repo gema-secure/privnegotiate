@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-01",
+  "scope": "Browser checks of formal routes with API fixtures; not a cloud deployment test",
+  "passed": [
+    "Formal result uses public particle scene, ripple interaction and card deck; no personal API or replay navigation",
+    "Formal public result renders at 390px without horizontal page overflow",
+    "Pending recommendation is not rendered as final; ending with objection retains its status",
+    "Authenticated personal route retains private replay and list; guest sees no personal scene",
+    "Approved example remains available and independent from live member data"
+  ],
+  "browserErrors": []
+}

@@ -4,6 +4,7 @@
 
 - 后端：FastAPI + SQLAlchemy/Alembic + MySQL + Redis + OR-Tools CP-SAT
 - 前端：Vue 3 + TypeScript + Vite
+- 前端展示：Three.js 亮点回溯、粒子方案与鼠标波纹、公开方案翻面卡组，已接入本人历史页和正式结果页
 - LLM（可选）：华为云 MaaS，用于底线解析、问题措辞、顾虑整理；关闭后核心协商完整可跑
 
 ## 解决什么问题
@@ -51,7 +52,7 @@ backend/
     llm/           MaaS 三入口（可整体关闭）
     workers/       outbox → Redis 投影 worker
     simulation/    模拟实验：生成器、作答者、指标、网格
-    tests/         pytest 测试（223 项）
+    tests/         pytest 测试（229 项）
   alembic/         数据库迁移
   Dockerfile
 frontend/
@@ -96,6 +97,8 @@ npm ci
 npm run dev     # http://127.0.0.1:5173，/api 自动代理到 :8000
 ```
 
+用户已确认本版为后续前端基线。本人回溯位于 `/n/:id/me/history`，公共粒子方案和卡组位于 `/n/:id/result`；首页“体验选择星轨”进入 `/experience` 合成示例。后续成员在当前代码上参考 Lusion 的开源示例或网站效果继续改进，入口、源码快照与范围见 [前端基线与交接](docs/frontend-baseline/README.md)，两人职责见 [分工与功能迭代方案](docs/两人分工与功能迭代方案.md)。
+
 ### 4. 容器编排
 
 ```bash
@@ -114,7 +117,7 @@ npm test
 npm run build
 ```
 
-当前基线：223 项全部通过，覆盖约束编译、n≤12 全枚举对照、偏好数值检查、权限越权、幂等与失败路径，以及公共进度接口的访问边界（`test_public_access.py`）。
+2026-12-01 本地复核：后端 229 项、前端 6 项测试全部通过，接口契约检查与前端生产构建通过。覆盖约束编译、n≤12 全枚举对照、偏好数值检查、权限越权、幂等与失败路径、公共进度访问边界及本人历史隔离与禁缓存。
 
 ## 模拟实验
 
@@ -154,6 +157,8 @@ cd backend
 ## 文档
 
 - [`HANDOVER.md`](HANDOVER.md)：赛题约束、算法规格、契约、批次与红线
+- [`docs/两人分工与功能迭代方案.md`](docs/两人分工与功能迭代方案.md)：当前两人执行分工、文件归属、基于已确认前端继续迭代的要求
+- [`docs/frontend-baseline/README.md`](docs/frontend-baseline/README.md)：已确认前端源码快照、正式入口、Lusion 参考与验证方式
 - [`HARDENING.md`](HARDENING.md)：本轮 20 项改进、行为变化与验证记录
 - [`DEPLOYMENT.md`](DEPLOYMENT.md)：固定依赖、配置生成、完整部署与恢复操作
 - [`HANDOVER-2026-10-25-全量改动汇总.md`](HANDOVER-2026-10-25-全量改动汇总.md)：2026-10-25 全量改动与验证记录

@@ -17,6 +17,7 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: "/", name: "home", component: HomePage },
+    { path: "/experience", name: "experience", component: () => import("./pages/ExperiencePreview.vue") },
     { path: "/negotiations/new", name: "create", component: CreatePage },
     {
       path: "/join/:negotiationId/:inviteToken",

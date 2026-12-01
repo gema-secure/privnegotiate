@@ -71,6 +71,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       signal: controller.signal,
+      cache: options.token ? "no-store" : "default",
     });
     text = await response.text();
   } catch {
