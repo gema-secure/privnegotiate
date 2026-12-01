@@ -28,7 +28,7 @@
 
 参考优先级：用户已确认的本版体验 → [Lusion 官方网站](https://lusion.co/)与 [about 页](https://lusion.co/about)的视觉/交互 → [Lusion 官方 GitHub 账号](https://github.com/lusionltd)中适用的示例。已确认适用的官方示例是 [WebGL-Scroll-Sync](https://github.com/lusionltd/WebGL-Scroll-Sync)，MIT，适合研究 DOM/WebGL 滚动同步和移动端裁切处理。
 
-2026-12-01 已将官网首页/about 的公开发布资源归档到工作区 `frontend-references/2026-12-01-lusion-site/`：含原 HTML/JS/CSS、已加载资产、可读副本、41 个实现类摘录、13 个区块模板、截图和本地回放脚本。效果分类 E01～E17、业务模板 T1～T6 和改进方向 R1～R5 见 [团队执行文档第 8.2 节](../两人分工与功能迭代方案.md#82-网站发布资源归档效果分类与推荐思考)。该目录在业务仓库之外，交接时一起分享其压缩包。官网卡组已在 `AboutCapabilitySection` 中定位，优先研究该实现的节奏与设备分支；整站发布包不等于独立开源组件，业务组件继续自行适配。
+2026-12-01 已将官网首页/about 的公开发布资源归档到工作区 `frontend-references/2026-12-01-lusion-site/`：含原 HTML/JS/CSS、已加载资产、可读副本、41 个实现类摘录、13 个区块模板、截图和本地回放脚本。效果分类 E01～E17、业务模板 T1～T6 和改进方向 R1～R5 见 [团队执行文档第 8.2 节](../两人分工与功能迭代方案.md#82-网站发布资源归档效果分类与推荐思考)。原归档包仍在整理者本地。随仓库提供的 [效果分类](../lusion-reference/EFFECTS_CATALOG.md)、[在线来源索引](../lusion-reference/SOURCES.md)及 [A/B 实施指南](../lusion-reference/IMPLEMENTATION.md)已经补齐，无需等归档包即可开始 R1/R5。官网卡组已在 `AboutCapabilitySection` 中定位，优先研究该实现的节奏与设备分支；整站发布包不等于独立开源组件，业务组件继续自行适配。
 
 第三方 [卡组翻转示例](https://github.com/gobinda-das-dev/lusion-3d-card-yt)、[LusionCard](https://github.com/Q4zerr/LusionCard)仅作为视觉参考，不标为官方开源；此前未发现其许可证，产品组件继续自行实现。参考资料保存在工作区 `frontend-references/2026-11-30/`，该目录在项目仓库之外，需要查看时由团队共享。
 
