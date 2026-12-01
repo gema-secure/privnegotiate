@@ -80,9 +80,11 @@ def test_public_whitelist_is_same_for_member_and_initiator(api):
         assert response.headers["cache-control"] == "no-store"
         data = response.json()
         assert set(data) == {
-            "negotiation_id", "title", "status", "round_no", "conditions",
-            "candidates", "recommendation", "recommendation_pending_reason",
-            "pending_action", "membership",
+            "negotiation_id", "title", "scenario_key", "scenario_version",
+            "candidate_source", "candidate_version", "requirements_version",
+            "input_revision", "mediation_phase", "domain_config", "status",
+            "round_no", "conditions", "candidates", "recommendation",
+            "recommendation_pending_reason", "pending_action", "membership",
         }
         assert set(data["conditions"]) == {
             "budget_cents", "exact_count", "round_limit", "member_count",
@@ -95,7 +97,12 @@ def test_public_whitelist_is_same_for_member_and_initiator(api):
             }
         if data["recommendation"] is not None:
             assert set(data["recommendation"]) == {
-                "result_version", "candidate_ids", "total_cost_cents", "source", "is_baseline",
+                "result_version", "candidate_version", "input_revision",
+                "candidate_ids", "total_cost_cents", "source", "is_baseline",
+                "solver_status", "stopping_reason", "optimality_scope",
+                "explanation_code", "absolute_gap", "quantization_bound",
+                "requires_attribute_confirmation", "unconfirmed_candidate_ids",
+                "diff_summary",
             }
         assert secret not in response.text
         assert "组长" not in response.text and "小林" not in response.text

@@ -141,6 +141,8 @@ def test_multi_member_round_idempotency_and_finalize(api):
     result_version = settled.json()["result_version"]
     public = client.get(f"/negotiations/{negotiation_id}/public", headers=headers["a"]).json()
     assert public["recommendation"]["result_version"] == result_version
+    assert public["recommendation"]["diff_summary"]["previous_result_version"] == 1
+    assert public["recommendation"]["diff_summary"]["candidate_version"] >= 0
     assert public["pending_action"] == "waiting_confirmation"
 
     my_a = _me(client, negotiation_id, headers["a"])

@@ -9,6 +9,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.db.session import get_db
+from app.llm.maas_client import TextLlmClient, get_text_llm_client
 from app.main import app
 from app.models import Base
 
@@ -33,6 +34,7 @@ def api():
             session.close()
 
     app.dependency_overrides[get_db] = override
+    app.dependency_overrides[get_text_llm_client] = lambda: TextLlmClient(enabled=False)
     try:
         yield TestClient(app), factory
     finally:

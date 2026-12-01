@@ -72,11 +72,36 @@ def test_create_negotiation_rejects_out_of_range_candidate_count() -> None:
         CreateNegotiationCommand(
             title="周五聚餐",
             initiator_name="组长",
-            candidates=[_candidate(index) for index in range(12)],
+            candidates=[_candidate(index) for index in range(31)],
             budget_cents=50000,
             exact_count=4,
             round_limit=5,
         )
+
+
+def test_create_negotiation_allows_small_and_empty_candidate_sets() -> None:
+    small = CreateNegotiationCommand(
+        title="寝室约定",
+        initiator_name="组长",
+        scenario="dorm",
+        candidate_source="elicited",
+        candidates=[],
+        budget_cents=0,
+        exact_count=1,
+        round_limit=5,
+    )
+    assert small.scenario == "dorm"
+    assert small.candidates == []
+
+    two = CreateNegotiationCommand(
+        title="两人出游",
+        initiator_name="组长",
+        candidates=[_candidate(0), _candidate(1)],
+        budget_cents=50000,
+        exact_count=1,
+        round_limit=5,
+    )
+    assert len(two.candidates) == 2
 
 
 def test_answer_requires_acceptable_subset_of_evaluated() -> None:

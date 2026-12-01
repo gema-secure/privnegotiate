@@ -272,6 +272,226 @@
         "title": "CandidateAttributeState",
         "type": "string"
       },
+      "CandidateDraftInput": {
+        "additionalProperties": false,
+        "properties": {
+          "attributes": {
+            "additionalProperties": true,
+            "title": "Attributes",
+            "type": "object"
+          },
+          "cost_cents": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Cents"
+          },
+          "cost_status": {
+            "default": "unknown",
+            "enum": [
+              "known",
+              "free",
+              "unknown"
+            ],
+            "title": "Cost Status",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "shared": {
+            "default": false,
+            "title": "Shared",
+            "type": "boolean"
+          },
+          "source": {
+            "default": "manual",
+            "enum": [
+              "manual",
+              "ai",
+              "template"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "source_note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Note"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CandidateDraftInput",
+        "type": "object"
+      },
+      "CandidateDraftView": {
+        "additionalProperties": false,
+        "properties": {
+          "attributes": {
+            "additionalProperties": true,
+            "title": "Attributes",
+            "type": "object"
+          },
+          "cost_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Cents"
+          },
+          "cost_status": {
+            "default": "unknown",
+            "enum": [
+              "known",
+              "free",
+              "unknown"
+            ],
+            "title": "Cost Status",
+            "type": "string"
+          },
+          "degraded": {
+            "default": false,
+            "title": "Degraded",
+            "type": "boolean"
+          },
+          "degraded_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degraded Reason"
+          },
+          "draft_id": {
+            "title": "Draft Id",
+            "type": "integer"
+          },
+          "mine": {
+            "default": true,
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "requires_confirmation": {
+            "default": true,
+            "title": "Requires Confirmation",
+            "type": "boolean"
+          },
+          "shared": {
+            "default": false,
+            "title": "Shared",
+            "type": "boolean"
+          },
+          "source": {
+            "default": "manual",
+            "enum": [
+              "manual",
+              "ai",
+              "template"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "source_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Note"
+          },
+          "status": {
+            "default": "draft",
+            "enum": [
+              "draft",
+              "published",
+              "discarded"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id"
+          }
+        },
+        "required": [
+          "draft_id",
+          "name"
+        ],
+        "title": "CandidateDraftView",
+        "type": "object"
+      },
+      "CandidateDraftsView": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_version": {
+            "title": "Candidate Version",
+            "type": "integer"
+          },
+          "drafts": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateDraftView"
+            },
+            "title": "Drafts",
+            "type": "array"
+          },
+          "input_revision": {
+            "title": "Input Revision",
+            "type": "integer"
+          },
+          "negotiation_id": {
+            "title": "Negotiation Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "negotiation_id",
+          "candidate_version",
+          "input_revision"
+        ],
+        "title": "CandidateDraftsView",
+        "type": "object"
+      },
       "CandidateInput": {
         "additionalProperties": false,
         "properties": {
@@ -333,6 +553,15 @@
         ],
         "title": "CandidateInput",
         "type": "object"
+      },
+      "CandidateSource": {
+        "enum": [
+          "provided",
+          "elicited",
+          "ai"
+        ],
+        "title": "CandidateSource",
+        "type": "string"
       },
       "CloseRoundView": {
         "additionalProperties": false,
@@ -465,6 +694,116 @@
         "title": "ConfirmResultCommand",
         "type": "object"
       },
+      "ConflictAction": {
+        "enum": [
+          "keep",
+          "offer_adjustment",
+          "suggest_alternative"
+        ],
+        "title": "ConflictAction",
+        "type": "string"
+      },
+      "ConflictResponseCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ConflictAction"
+          },
+          "alternative_candidate_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Alternative Candidate Ids",
+            "type": "array"
+          },
+          "alternative_text": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alternative Text"
+          },
+          "expected_input_revision": {
+            "minimum": 1.0,
+            "title": "Expected Input Revision",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "request_id": {
+            "maxLength": 64,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "requirement_updates": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementDraftInput"
+            },
+            "maxItems": 10,
+            "title": "Requirement Updates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "action",
+          "request_id",
+          "expected_input_revision"
+        ],
+        "title": "ConflictResponseCommand",
+        "type": "object"
+      },
+      "ConflictResponseView": {
+        "additionalProperties": false,
+        "properties": {
+          "conflict_id": {
+            "title": "Conflict Id",
+            "type": "integer"
+          },
+          "input_revision": {
+            "title": "Input Revision",
+            "type": "integer"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "resolved",
+              "unresolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conflict_id",
+          "status",
+          "input_revision",
+          "message"
+        ],
+        "title": "ConflictResponseView",
+        "type": "object"
+      },
       "CorrectConcernSummaryCommand": {
         "additionalProperties": false,
         "description": "发起者对 AI 辅助摘要做人工修正；原文不变。",
@@ -482,6 +821,47 @@
         "title": "CorrectConcernSummaryCommand",
         "type": "object"
       },
+      "CreateCandidateDraftsCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "context": {
+            "additionalProperties": true,
+            "title": "Context",
+            "type": "object"
+          },
+          "drafts": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateDraftInput"
+            },
+            "maxItems": 30,
+            "title": "Drafts",
+            "type": "array"
+          },
+          "expected_input_revision": {
+            "minimum": 1.0,
+            "title": "Expected Input Revision",
+            "type": "integer"
+          },
+          "generate": {
+            "default": false,
+            "title": "Generate",
+            "type": "boolean"
+          },
+          "request_id": {
+            "maxLength": 64,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "expected_input_revision"
+        ],
+        "title": "CreateCandidateDraftsCommand",
+        "type": "object"
+      },
       "CreateNegotiationCommand": {
         "additionalProperties": false,
         "properties": {
@@ -495,12 +875,15 @@
             "title": "Budget Cents",
             "type": "integer"
           },
+          "candidate_source": {
+            "$ref": "#/components/schemas/CandidateSource",
+            "default": "provided"
+          },
           "candidates": {
             "items": {
               "$ref": "#/components/schemas/CandidateInput"
             },
             "maxItems": 30,
-            "minItems": 13,
             "title": "Candidates",
             "type": "array"
           },
@@ -535,6 +918,19 @@
             "title": "Round Limit",
             "type": "integer"
           },
+          "scenario": {
+            "default": "dining",
+            "enum": [
+              "dining",
+              "dorm",
+              "travel",
+              "outing",
+              "team_building",
+              "generic"
+            ],
+            "title": "Scenario",
+            "type": "string"
+          },
           "title": {
             "maxLength": 120,
             "minLength": 1,
@@ -545,7 +941,6 @@
         "required": [
           "title",
           "initiator_name",
-          "candidates",
           "budget_cents",
           "exact_count",
           "round_limit"
@@ -556,6 +951,26 @@
       "CreatedNegotiationView": {
         "additionalProperties": false,
         "properties": {
+          "candidate_source": {
+            "default": "provided",
+            "enum": [
+              "provided",
+              "elicited",
+              "ai"
+            ],
+            "title": "Candidate Source",
+            "type": "string"
+          },
+          "candidate_version": {
+            "default": 0,
+            "title": "Candidate Version",
+            "type": "integer"
+          },
+          "input_revision": {
+            "default": 1,
+            "title": "Input Revision",
+            "type": "integer"
+          },
           "invite_path": {
             "title": "Invite Path",
             "type": "string"
@@ -575,6 +990,33 @@
           "negotiation_id": {
             "title": "Negotiation Id",
             "type": "integer"
+          },
+          "requirements_version": {
+            "default": 1,
+            "title": "Requirements Version",
+            "type": "integer"
+          },
+          "scenario_key": {
+            "default": "dining",
+            "enum": [
+              "dining",
+              "dorm",
+              "travel",
+              "outing",
+              "team_building",
+              "generic"
+            ],
+            "title": "Scenario Key",
+            "type": "string"
+          },
+          "scenario_version": {
+            "default": 1,
+            "title": "Scenario Version",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/NegotiationStatus",
+            "default": "CREATED"
           }
         },
         "required": [
@@ -1225,6 +1667,102 @@
         "title": "MyConfirmationView",
         "type": "object"
       },
+      "MyConflictView": {
+        "additionalProperties": false,
+        "properties": {
+          "alternative_available": {
+            "default": false,
+            "title": "Alternative Available",
+            "type": "boolean"
+          },
+          "available_actions": {
+            "items": {
+              "$ref": "#/components/schemas/ConflictAction"
+            },
+            "title": "Available Actions",
+            "type": "array"
+          },
+          "conflict_id": {
+            "title": "Conflict Id",
+            "type": "integer"
+          },
+          "issue_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Issue Keys",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "my_requirement_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "My Requirement Ids",
+            "type": "array"
+          },
+          "status": {
+            "default": "open",
+            "enum": [
+              "open",
+              "resolved",
+              "unresolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "hard",
+              "preference",
+              "ambiguity"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conflict_id",
+          "type",
+          "message"
+        ],
+        "title": "MyConflictView",
+        "type": "object"
+      },
+      "MyConflictsView": {
+        "additionalProperties": false,
+        "properties": {
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/MyConflictView"
+            },
+            "title": "Conflicts",
+            "type": "array"
+          },
+          "input_revision": {
+            "title": "Input Revision",
+            "type": "integer"
+          },
+          "negotiation_id": {
+            "title": "Negotiation Id",
+            "type": "integer"
+          },
+          "requirements_version": {
+            "title": "Requirements Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "negotiation_id",
+          "requirements_version",
+          "input_revision"
+        ],
+        "title": "MyConflictsView",
+        "type": "object"
+      },
       "MyConstraintView": {
         "additionalProperties": false,
         "properties": {
@@ -1489,6 +2027,37 @@
         "title": "MyQuestionBatchView",
         "type": "object"
       },
+      "MyRequirementsView": {
+        "additionalProperties": false,
+        "properties": {
+          "input_revision": {
+            "title": "Input Revision",
+            "type": "integer"
+          },
+          "negotiation_id": {
+            "title": "Negotiation Id",
+            "type": "integer"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementView"
+            },
+            "title": "Requirements",
+            "type": "array"
+          },
+          "requirements_version": {
+            "title": "Requirements Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "negotiation_id",
+          "requirements_version",
+          "input_revision"
+        ],
+        "title": "MyRequirementsView",
+        "type": "object"
+      },
       "MyStateView": {
         "additionalProperties": false,
         "properties": {
@@ -1503,6 +2072,11 @@
             ],
             "title": "Bottomline Status",
             "type": "string"
+          },
+          "candidate_version": {
+            "default": 0,
+            "title": "Candidate Version",
+            "type": "integer"
           },
           "concerns": {
             "items": {
@@ -1535,6 +2109,22 @@
             "title": "Decision Config Version",
             "type": "integer"
           },
+          "input_revision": {
+            "default": 1,
+            "title": "Input Revision",
+            "type": "integer"
+          },
+          "mediation_phase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mediation Phase"
+          },
           "member": {
             "$ref": "#/components/schemas/MemberIdentityView"
           },
@@ -1563,6 +2153,11 @@
               }
             ]
           },
+          "requirements_version": {
+            "default": 1,
+            "title": "Requirements Version",
+            "type": "integer"
+          },
           "round_no": {
             "title": "Round No",
             "type": "integer"
@@ -1588,6 +2183,7 @@
       "NegotiationStatus": {
         "enum": [
           "CREATED",
+          "PREPARING",
           "COLLECTING_BOTTOMLINE",
           "CHECKING_FEASIBILITY",
           "INFEASIBLE",
@@ -1792,6 +2388,22 @@
         "title": "OrganizerDecisionView",
         "type": "object"
       },
+      "ParseRequirementsCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "ParseRequirementsCommand",
+        "type": "object"
+      },
       "PreferenceRevisionCommand": {
         "additionalProperties": false,
         "properties": {
@@ -1827,6 +2439,165 @@
           "acceptable"
         ],
         "title": "PreferenceRevisionCommand",
+        "type": "object"
+      },
+      "ProposalFeedbackCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "adjustment_request": {
+            "additionalProperties": true,
+            "title": "Adjustment Request",
+            "type": "object"
+          },
+          "decision": {
+            "enum": [
+              "accept",
+              "adjust",
+              "reject"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "decision_config_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Config Version"
+          },
+          "expected_input_revision": {
+            "minimum": 1.0,
+            "title": "Expected Input Revision",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "request_id": {
+            "maxLength": 64,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "result_version": {
+            "minimum": 1.0,
+            "title": "Result Version",
+            "type": "integer"
+          },
+          "share_scope": {
+            "$ref": "#/components/schemas/ShareScope",
+            "default": "private"
+          }
+        },
+        "required": [
+          "result_version",
+          "decision",
+          "request_id",
+          "expected_input_revision"
+        ],
+        "title": "ProposalFeedbackCommand",
+        "type": "object"
+      },
+      "ProposalFeedbackView": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "accept",
+              "adjust",
+              "reject"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "degraded": {
+            "default": false,
+            "title": "Degraded",
+            "type": "boolean"
+          },
+          "degraded_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degraded Reason"
+          },
+          "duplicate": {
+            "default": false,
+            "title": "Duplicate",
+            "type": "boolean"
+          },
+          "feedback_id": {
+            "title": "Feedback Id",
+            "type": "integer"
+          },
+          "input_revision": {
+            "title": "Input Revision",
+            "type": "integer"
+          },
+          "result_version": {
+            "title": "Result Version",
+            "type": "integer"
+          },
+          "revision_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "llm",
+                  "template",
+                  "manual"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision Source"
+          },
+          "revision_suggestion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision Suggestion"
+          },
+          "status": {
+            "default": "recorded",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feedback_id",
+          "result_version",
+          "decision",
+          "input_revision"
+        ],
+        "title": "ProposalFeedbackView",
         "type": "object"
       },
       "PublicAdjustment": {
@@ -2007,6 +2778,21 @@
       "PublicNegotiationView": {
         "additionalProperties": false,
         "properties": {
+          "candidate_source": {
+            "default": "provided",
+            "enum": [
+              "provided",
+              "elicited",
+              "ai"
+            ],
+            "title": "Candidate Source",
+            "type": "string"
+          },
+          "candidate_version": {
+            "default": 0,
+            "title": "Candidate Version",
+            "type": "integer"
+          },
           "candidates": {
             "items": {
               "$ref": "#/components/schemas/PublicCandidateView"
@@ -2016,6 +2802,36 @@
           },
           "conditions": {
             "$ref": "#/components/schemas/PublicConditionView"
+          },
+          "domain_config": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "title": "Domain Config",
+            "type": "object"
+          },
+          "input_revision": {
+            "default": 1,
+            "title": "Input Revision",
+            "type": "integer"
+          },
+          "mediation_phase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mediation Phase"
           },
           "membership": {
             "anyOf": [
@@ -2068,8 +2884,31 @@
             ],
             "title": "Recommendation Pending Reason"
           },
+          "requirements_version": {
+            "default": 1,
+            "title": "Requirements Version",
+            "type": "integer"
+          },
           "round_no": {
             "title": "Round No",
+            "type": "integer"
+          },
+          "scenario_key": {
+            "default": "generic",
+            "enum": [
+              "dining",
+              "dorm",
+              "travel",
+              "outing",
+              "team_building",
+              "generic"
+            ],
+            "title": "Scenario Key",
+            "type": "string"
+          },
+          "scenario_version": {
+            "default": 1,
+            "title": "Scenario Version",
             "type": "integer"
           },
           "status": {
@@ -2094,6 +2933,17 @@
       "PublicResultView": {
         "additionalProperties": false,
         "properties": {
+          "absolute_gap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Absolute Gap"
+          },
           "candidate_ids": {
             "items": {
               "type": "string"
@@ -2101,13 +2951,65 @@
             "title": "Candidate Ids",
             "type": "array"
           },
+          "candidate_version": {
+            "default": 0,
+            "title": "Candidate Version",
+            "type": "integer"
+          },
+          "diff_summary": {
+            "additionalProperties": true,
+            "title": "Diff Summary",
+            "type": "object"
+          },
+          "explanation_code": {
+            "default": "FEASIBLE_ESTIMATE",
+            "enum": [
+              "OPTIMAL_ESTIMATE",
+              "FEASIBLE_ESTIMATE",
+              "ATTRIBUTE_CONFIRMATION_REQUIRED"
+            ],
+            "title": "Explanation Code",
+            "type": "string"
+          },
+          "input_revision": {
+            "default": 1,
+            "title": "Input Revision",
+            "type": "integer"
+          },
           "is_baseline": {
             "title": "Is Baseline",
+            "type": "boolean"
+          },
+          "optimality_scope": {
+            "const": "estimated_preferences",
+            "default": "estimated_preferences",
+            "title": "Optimality Scope",
+            "type": "string"
+          },
+          "quantization_bound": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantization Bound"
+          },
+          "requires_attribute_confirmation": {
+            "default": false,
+            "title": "Requires Attribute Confirmation",
             "type": "boolean"
           },
           "result_version": {
             "title": "Result Version",
             "type": "integer"
+          },
+          "solver_status": {
+            "default": "",
+            "title": "Solver Status",
+            "type": "string"
           },
           "source": {
             "enum": [
@@ -2118,9 +3020,33 @@
             "title": "Source",
             "type": "string"
           },
+          "stopping_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "TWO_ROUND_STABLE",
+                  "ROUND_LIMIT",
+                  "NO_NEW_QUESTIONS",
+                  "CONTINUE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stopping Reason"
+          },
           "total_cost_cents": {
             "title": "Total Cost Cents",
             "type": "integer"
+          },
+          "unconfirmed_candidate_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unconfirmed Candidate Ids",
+            "type": "array"
           }
         },
         "required": [
@@ -2131,6 +3057,74 @@
           "is_baseline"
         ],
         "title": "PublicResultView",
+        "type": "object"
+      },
+      "PublishCandidatesCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "draft_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Draft Ids",
+            "type": "array"
+          },
+          "expected_input_revision": {
+            "minimum": 1.0,
+            "title": "Expected Input Revision",
+            "type": "integer"
+          },
+          "request_id": {
+            "maxLength": 64,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "draft_ids",
+          "request_id",
+          "expected_input_revision"
+        ],
+        "title": "PublishCandidatesCommand",
+        "type": "object"
+      },
+      "PublishCandidatesView": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_version": {
+            "title": "Candidate Version",
+            "type": "integer"
+          },
+          "input_revision": {
+            "title": "Input Revision",
+            "type": "integer"
+          },
+          "negotiation_id": {
+            "title": "Negotiation Id",
+            "type": "integer"
+          },
+          "published_candidate_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Published Candidate Ids",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/NegotiationStatus"
+          }
+        },
+        "required": [
+          "negotiation_id",
+          "candidate_version",
+          "status",
+          "input_revision"
+        ],
+        "title": "PublishCandidatesView",
         "type": "object"
       },
       "RemovalCommand": {
@@ -2231,6 +3225,256 @@
         "title": "RemovalVoteCommand",
         "type": "object"
       },
+      "RequirementDraftInput": {
+        "additionalProperties": false,
+        "properties": {
+          "issue_key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z0-9_]+$",
+            "title": "Issue Key",
+            "type": "string"
+          },
+          "operator": {
+            "$ref": "#/components/schemas/RequirementOperator"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/RequirementScope",
+            "default": "personal"
+          },
+          "share_scope": {
+            "$ref": "#/components/schemas/ShareScope",
+            "default": "private"
+          },
+          "source": {
+            "default": "manual",
+            "enum": [
+              "llm",
+              "template",
+              "manual"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "strength": {
+            "$ref": "#/components/schemas/RequirementStrength",
+            "default": "hard"
+          },
+          "value": {
+            "additionalProperties": true,
+            "title": "Value",
+            "type": "object"
+          }
+        },
+        "required": [
+          "issue_key",
+          "operator"
+        ],
+        "title": "RequirementDraftInput",
+        "type": "object"
+      },
+      "RequirementOperator": {
+        "enum": [
+          "eq",
+          "lte",
+          "gte",
+          "in",
+          "not_in",
+          "between",
+          "text"
+        ],
+        "title": "RequirementOperator",
+        "type": "string"
+      },
+      "RequirementQuestionView": {
+        "additionalProperties": false,
+        "properties": {
+          "issue_key": {
+            "title": "Issue Key",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "issue_key",
+          "question"
+        ],
+        "title": "RequirementQuestionView",
+        "type": "object"
+      },
+      "RequirementScope": {
+        "enum": [
+          "personal",
+          "group",
+          "alternative"
+        ],
+        "title": "RequirementScope",
+        "type": "string"
+      },
+      "RequirementStrength": {
+        "enum": [
+          "hard",
+          "soft"
+        ],
+        "title": "RequirementStrength",
+        "type": "string"
+      },
+      "RequirementView": {
+        "additionalProperties": false,
+        "properties": {
+          "issue_key": {
+            "title": "Issue Key",
+            "type": "string"
+          },
+          "operator": {
+            "$ref": "#/components/schemas/RequirementOperator"
+          },
+          "requirement_id": {
+            "title": "Requirement Id",
+            "type": "integer"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/RequirementScope"
+          },
+          "share_scope": {
+            "$ref": "#/components/schemas/ShareScope",
+            "default": "private"
+          },
+          "source": {
+            "default": "manual",
+            "enum": [
+              "llm",
+              "template",
+              "manual"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "default": "confirmed",
+            "enum": [
+              "draft",
+              "confirmed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "strength": {
+            "$ref": "#/components/schemas/RequirementStrength"
+          },
+          "value": {
+            "additionalProperties": true,
+            "title": "Value",
+            "type": "object"
+          },
+          "version": {
+            "default": 1,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "issue_key",
+          "scope",
+          "strength",
+          "operator"
+        ],
+        "title": "RequirementView",
+        "type": "object"
+      },
+      "RequirementsParseView": {
+        "additionalProperties": false,
+        "properties": {
+          "degraded": {
+            "default": false,
+            "title": "Degraded",
+            "type": "boolean"
+          },
+          "degraded_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degraded Reason"
+          },
+          "draft_requirements": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementDraftInput"
+            },
+            "title": "Draft Requirements",
+            "type": "array"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "needs_clarification": {
+            "title": "Needs Clarification",
+            "type": "boolean"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementQuestionView"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "requires_confirmation": {
+            "const": true,
+            "default": true,
+            "title": "Requires Confirmation",
+            "type": "boolean"
+          },
+          "source": {
+            "default": "template",
+            "enum": [
+              "llm",
+              "template",
+              "manual"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id"
+          }
+        },
+        "required": [
+          "needs_clarification"
+        ],
+        "title": "RequirementsParseView",
+        "type": "object"
+      },
       "RetainedConstraintsView": {
         "additionalProperties": false,
         "properties": {
@@ -2303,6 +3547,37 @@
         "title": "RosterMemberView",
         "type": "object"
       },
+      "SaveRequirementsCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_input_revision": {
+            "minimum": 1.0,
+            "title": "Expected Input Revision",
+            "type": "integer"
+          },
+          "request_id": {
+            "maxLength": 64,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementDraftInput"
+            },
+            "maxItems": 50,
+            "title": "Requirements",
+            "type": "array"
+          }
+        },
+        "required": [
+          "request_id",
+          "expected_input_revision"
+        ],
+        "title": "SaveRequirementsCommand",
+        "type": "object"
+      },
       "SetCandidateAttributesCommand": {
         "additionalProperties": false,
         "description": "发起者人工修正菜品属性，写入修正记录；只改事实，不改成员底线。",
@@ -2334,6 +3609,14 @@
         ],
         "title": "SetCandidateAttributesCommand",
         "type": "object"
+      },
+      "ShareScope": {
+        "enum": [
+          "private",
+          "shared"
+        ],
+        "title": "ShareScope",
+        "type": "string"
       },
       "SubmitAnswerResultView": {
         "additionalProperties": false,
@@ -2399,6 +3682,117 @@
           "share_acknowledged"
         ],
         "title": "SubmitConcernCommand",
+        "type": "object"
+      },
+      "UpdateCandidateDraftCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "attributes": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attributes"
+          },
+          "cost_cents": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Cents"
+          },
+          "cost_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "known",
+                  "free",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Status"
+          },
+          "expected_input_revision": {
+            "minimum": 1.0,
+            "title": "Expected Input Revision",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "request_id": {
+            "maxLength": 64,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "requires_confirmation": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requires Confirmation"
+          },
+          "shared": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shared"
+          },
+          "source_note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Note"
+          }
+        },
+        "required": [
+          "request_id",
+          "expected_input_revision"
+        ],
+        "title": "UpdateCandidateDraftCommand",
         "type": "object"
       },
       "ValidationError": {
@@ -2568,6 +3962,275 @@
         "summary": "Create",
         "tags": [
           "negotiations"
+        ]
+      }
+    },
+    "/negotiations/{negotiation_id}/candidate-drafts": {
+      "get": {
+        "operationId": "get_candidate_drafts_negotiations__negotiation_id__candidate_drafts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "negotiation_id",
+            "required": true,
+            "schema": {
+              "title": "Negotiation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateDraftsView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Candidate Drafts",
+        "tags": [
+          "preparation"
+        ]
+      },
+      "post": {
+        "operationId": "post_candidate_drafts_negotiations__negotiation_id__candidate_drafts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "negotiation_id",
+            "required": true,
+            "schema": {
+              "title": "Negotiation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCandidateDraftsCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateDraftsView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Candidate Drafts",
+        "tags": [
+          "preparation"
+        ]
+      }
+    },
+    "/negotiations/{negotiation_id}/candidate-drafts/{draft_id}": {
+      "patch": {
+        "operationId": "patch_candidate_draft_negotiations__negotiation_id__candidate_drafts__draft_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "negotiation_id",
+            "required": true,
+            "schema": {
+              "title": "Negotiation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCandidateDraftCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateDraftView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Candidate Draft",
+        "tags": [
+          "preparation"
+        ]
+      }
+    },
+    "/negotiations/{negotiation_id}/candidates/publish": {
+      "post": {
+        "operationId": "publish_negotiations__negotiation_id__candidates_publish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "negotiation_id",
+            "required": true,
+            "schema": {
+              "title": "Negotiation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishCandidatesCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishCandidatesView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publish",
+        "tags": [
+          "preparation"
         ]
       }
     },
@@ -2925,6 +4588,141 @@
         ]
       }
     },
+    "/negotiations/{negotiation_id}/me/conflicts": {
+      "get": {
+        "operationId": "get_my_conflicts_negotiations__negotiation_id__me_conflicts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "negotiation_id",
+            "required": true,
+            "schema": {
+              "title": "Negotiation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyConflictsView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get My Conflicts",
+        "tags": [
+          "preparation"
+        ]
+      }
+    },
+    "/negotiations/{negotiation_id}/me/conflicts/{conflict_id}/responses": {
+      "post": {
+        "operationId": "respond_to_conflict_negotiations__negotiation_id__me_conflicts__conflict_id__responses_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "negotiation_id",
+            "required": true,
+            "schema": {
+              "title": "Negotiation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "conflict_id",
+            "required": true,
+            "schema": {
+              "title": "Conflict Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConflictResponseCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictResponseView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Respond To Conflict",
+        "tags": [
+          "preparation"
+        ]
+      }
+    },
     "/negotiations/{negotiation_id}/me/constraints": {
       "post": {
         "operationId": "confirm_constraints_negotiations__negotiation_id__me_constraints_post",
@@ -3171,6 +4969,266 @@
         "summary": "Membership",
         "tags": [
           "membership"
+        ]
+      }
+    },
+    "/negotiations/{negotiation_id}/me/proposal-feedback": {
+      "post": {
+        "operationId": "proposal_feedback_negotiations__negotiation_id__me_proposal_feedback_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "negotiation_id",
+            "required": true,
+            "schema": {
+              "title": "Negotiation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalFeedbackCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalFeedbackView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Proposal Feedback",
+        "tags": [
+          "preparation"
+        ]
+      }
+    },
+    "/negotiations/{negotiation_id}/me/requirements": {
+      "get": {
+        "operationId": "get_my_requirements_negotiations__negotiation_id__me_requirements_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "negotiation_id",
+            "required": true,
+            "schema": {
+              "title": "Negotiation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRequirementsView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get My Requirements",
+        "tags": [
+          "preparation"
+        ]
+      },
+      "post": {
+        "operationId": "save_my_requirements_negotiations__negotiation_id__me_requirements_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "negotiation_id",
+            "required": true,
+            "schema": {
+              "title": "Negotiation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRequirementsCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRequirementsView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save My Requirements",
+        "tags": [
+          "preparation"
+        ]
+      }
+    },
+    "/negotiations/{negotiation_id}/me/requirements/parse": {
+      "post": {
+        "operationId": "parse_requirements_negotiations__negotiation_id__me_requirements_parse_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "negotiation_id",
+            "required": true,
+            "schema": {
+              "title": "Negotiation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParseRequirementsCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequirementsParseView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Parse Requirements",
+        "tags": [
+          "preparation"
         ]
       }
     },
