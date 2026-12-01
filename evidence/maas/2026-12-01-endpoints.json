@@ -1,0 +1,89 @@
+{
+  "checked_at": "2026-12-01T07:32:16.827231+00:00",
+  "provider": "DeepSeek",
+  "model": "deepseek-chat",
+  "create_status": 201,
+  "created_negotiation_status": "PREPARING",
+  "requirements_parse": {
+    "http_status": 200,
+    "source": "llm",
+    "degraded": false,
+    "degraded_reason": null,
+    "model": "deepseek-chat",
+    "needs_clarification": true,
+    "question_count": 2,
+    "draft_count": 0,
+    "trace_id": "29e5815e78ca40d896b0cefdf0085656"
+  },
+  "candidate_generation": {
+    "http_status": 201,
+    "count": 5,
+    "drafts": [
+      {
+        "name": "早睡型寝室协议",
+        "source": "ai",
+        "degraded": false,
+        "degraded_reason": null,
+        "trace_id": "a38559dac1d840d4a20e14d59a9170b5",
+        "cost_status": "free",
+        "attributes": {
+          "quiet_after": 120,
+          "main_light_off_at": 150,
+          "headphones_required_after": 120
+        }
+      },
+      {
+        "name": "偏早睡型寝室协议",
+        "source": "ai",
+        "degraded": false,
+        "degraded_reason": null,
+        "trace_id": "64565397be714cb79069ddab790c0030",
+        "cost_status": "free",
+        "attributes": {
+          "quiet_after": 180,
+          "main_light_off_at": 210,
+          "headphones_required_after": 180
+        }
+      },
+      {
+        "name": "均衡型寝室协议",
+        "source": "ai",
+        "degraded": false,
+        "degraded_reason": null,
+        "trace_id": "0f5ced5eea6b40aead6ee82887ed04ad",
+        "cost_status": "free",
+        "attributes": {
+          "quiet_after": 240,
+          "main_light_off_at": 270,
+          "headphones_required_after": 240
+        }
+      },
+      {
+        "name": "偏晚睡型寝室协议",
+        "source": "ai",
+        "degraded": false,
+        "degraded_reason": null,
+        "trace_id": "171ce011a7504cda84bfdeb20d77f680",
+        "cost_status": "free",
+        "attributes": {
+          "quiet_after": 300,
+          "main_light_off_at": 330,
+          "headphones_required_after": 300
+        }
+      },
+      {
+        "name": "晚睡型寝室协议",
+        "source": "ai",
+        "degraded": false,
+        "degraded_reason": null,
+        "trace_id": "491ed303303c4d1d8df22d151737d31b",
+        "cost_status": "free",
+        "attributes": {
+          "quiet_after": 360,
+          "main_light_off_at": 390,
+          "headphones_required_after": 360
+        }
+      }
+    ]
+  }
+}

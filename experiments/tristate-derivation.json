@@ -1,0 +1,129 @@
+{
+  "dataset": "..\\datasets\\allergen_tristate",
+  "dishes": 184,
+  "allergens": 14,
+  "cells": 2576,
+  "determined": 2317,
+  "undetermined": 259,
+  "correct": 2317,
+  "wrong": 0,
+  "accuracy_on_determined": 1.0,
+  "coverage": 0.899457,
+  "unknown_covered_by_rules": 0,
+  "undetermined_and_truth_unknown": 259,
+  "by_allergen": {
+    "gluten": {
+      "cells": 184,
+      "determined": 159,
+      "correct": 159,
+      "wrong": 0,
+      "accuracy": 1.0,
+      "coverage": 0.8641
+    },
+    "crustacean": {
+      "cells": 184,
+      "determined": 176,
+      "correct": 176,
+      "wrong": 0,
+      "accuracy": 1.0,
+      "coverage": 0.9565
+    },
+    "egg": {
+      "cells": 184,
+      "determined": 167,
+      "correct": 167,
+      "wrong": 0,
+      "accuracy": 1.0,
+      "coverage": 0.9076
+    },
+    "fish": {
+      "cells": 184,
+      "determined": 167,
+      "correct": 167,
+      "wrong": 0,
+      "accuracy": 1.0,
+      "coverage": 0.9076
+    },
+    "peanut": {
+      "cells": 184,
+      "determined": 170,
+      "correct": 170,
+      "wrong": 0,
+      "accuracy": 1.0,
+      "coverage": 0.9239
+    },
+    "soy": {
+      "cells": 184,
+      "determined": 161,
+      "correct": 161,
+      "wrong": 0,
+      "accuracy": 1.0,
+      "coverage": 0.875
+    },
+    "milk": {
+      "cells": 184,
+      "determined": 163,
+      "correct": 163,
+      "wrong": 0,
+      "accuracy": 1.0,
+      "coverage": 0.8859
+    },
+    "tree_nut": {
+      "cells": 184,
+      "determined": 170,
+      "correct": 170,
+      "wrong": 0,
+      "accuracy": 1.0,
+      "coverage": 0.9239
+    },
+    "sesame": {
+      "cells": 184,
+      "determined": 167,
+      "correct": 167,
+      "wrong": 0,
+      "accuracy": 1.0,
+      "coverage": 0.9076
+    },
+    "mollusc": {
+      "cells": 184,
+      "determined": 175,
+      "correct": 175,
+      "wrong": 0,
+      "accuracy": 1.0,
+      "coverage": 0.9511
+    },
+    "celery": {
+      "cells": 184,
+      "determined": 173,
+      "correct": 173,
+      "wrong": 0,
+      "accuracy": 1.0,
+      "coverage": 0.9402
+    },
+    "mustard": {
+      "cells": 184,
+      "determined": 180,
+      "correct": 180,
+      "wrong": 0,
+      "accuracy": 1.0,
+      "coverage": 0.9783
+    },
+    "sulphite": {
+      "cells": 184,
+      "determined": 105,
+      "correct": 105,
+      "wrong": 0,
+      "accuracy": 1.0,
+      "coverage": 0.5707
+    },
+    "lupin": {
+      "cells": 184,
+      "determined": 184,
+      "correct": 184,
+      "wrong": 0,
+      "accuracy": 1.0,
+      "coverage": 1.0
+    }
+  },
+  "conflict_examples": []
+}
