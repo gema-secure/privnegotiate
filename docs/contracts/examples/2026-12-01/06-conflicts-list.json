@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/negotiations/41/me/conflicts"
+  },
+  "response": {
+    "negotiation_id": 41,
+    "requirements_version": 4,
+    "input_revision": 6,
+    "conflicts": [
+      {
+        "conflict_id": 5,
+        "type": "hard",
+        "issue_keys": ["quiet_after", "activity_until"],
+        "status": "open",
+        "message": "有与您相关且尚未解决的条件冲突，请选择保持、调整或提出替代。",
+        "available_actions": ["keep", "offer_adjustment", "suggest_alternative"],
+        "my_requirement_ids": [17]
+      }
+    ]
+  }
+}

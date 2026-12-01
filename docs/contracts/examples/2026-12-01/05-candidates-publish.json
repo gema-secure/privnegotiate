@@ -1,0 +1,14 @@
+{
+  "request": {
+    "draft_ids": [11, 12, 13],
+    "request_id": "req-publish-0001",
+    "expected_input_revision": 3
+  },
+  "response": {
+    "negotiation_id": 41,
+    "candidate_version": 1,
+    "published_candidate_ids": ["d011", "d012", "d013"],
+    "status": "COLLECTING_BOTTOMLINE",
+    "input_revision": 4
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "request": {
+    "title": "寝室约定",
+    "initiator_name": "发起者",
+    "scenario": "dorm",
+    "candidate_source": "elicited",
+    "member_count": 3,
+    "candidates": [],
+    "budget_cents": 0,
+    "exact_count": 1,
+    "round_limit": 3
+  },
+  "response": {
+    "negotiation_id": 41,
+    "scenario_key": "dorm",
+    "scenario_version": 1,
+    "status": "PREPARING",
+    "candidate_source": "elicited",
+    "candidate_version": 0,
+    "requirements_version": 1,
+    "input_revision": 1,
+    "member_id": 7,
+    "member_token": "<member-token>",
+    "invite_token": "<invite-token>",
+    "invite_path": "/join/41/<invite-token>"
+  }
+}

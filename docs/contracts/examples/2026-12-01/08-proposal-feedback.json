@@ -1,0 +1,20 @@
+{
+  "request": {
+    "result_version": 2,
+    "decision": "accept",
+    "reason": null,
+    "adjustment_request": {},
+    "share_scope": "private",
+    "request_id": "feedback-0001",
+    "expected_input_revision": 8,
+    "decision_config_version": 4
+  },
+  "response": {
+    "feedback_id": 3,
+    "result_version": 2,
+    "decision": "accept",
+    "status": "accepted",
+    "input_revision": 8,
+    "duplicate": false
+  }
+}

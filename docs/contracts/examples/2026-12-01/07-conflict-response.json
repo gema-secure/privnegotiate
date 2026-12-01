@@ -1,0 +1,23 @@
+{
+  "request": {
+    "action": "offer_adjustment",
+    "requirement_updates": [
+      {
+        "issue_key": "activity_until",
+        "strength": "hard",
+        "operator": "lte",
+        "value": { "value": 300 },
+        "share_scope": "private"
+      }
+    ],
+    "note": "可以提前结束活动",
+    "request_id": "req-conflict-0001",
+    "expected_input_revision": 6
+  },
+  "response": {
+    "conflict_id": 5,
+    "status": "resolved",
+    "input_revision": 8,
+    "message": "已记录您的选择。"
+  }
+}
