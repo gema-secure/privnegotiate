@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -178,8 +178,11 @@ def revise(
 @router.get("/{negotiation_id}/me/history", response_model=list[MyHistoryEntryView])
 def history(
     negotiation_id: int,
+    response: Response,
     member: Member = Depends(current_member),
     db: Session = Depends(get_db),
 ) -> list[MyHistoryEntryView]:
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Vary"] = "Authorization"
     negotiation = require_negotiation(db, negotiation_id)
     return build_history(db, negotiation, member)

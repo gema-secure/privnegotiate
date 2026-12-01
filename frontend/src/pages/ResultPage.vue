@@ -4,6 +4,9 @@ import { useRoute } from "vue-router";
 import { showToast } from "vant";
 import AppIcon from "../components/AppIcon.vue";
 import CandidateCard from "../components/CandidateCard.vue";
+import ChoiceOrbit from "../components/ChoiceOrbit.vue";
+import SharedPlanDeck from "../components/SharedPlanDeck.vue";
+import type { SharedPlanCard } from "../experience/types";
 import { api, errorMessage } from "../api";
 import { statusLabel, yuan } from "../format";
 import { detectScenario, SCENARIO_VOICE } from "../scenario";
@@ -13,7 +16,11 @@ import { useNegotiationState } from "../useNegotiationState";
 
 const route = useRoute();
 const id = Number(route.params.id);
-const { pub, me, history, loading, error, token, isInitiator, polling, refresh: refreshState } = useNegotiationState(id, { personal: false });
+const { pub, loading, error, refresh: refreshState } = useNegotiationState(id, { personal: false });
+const deckSection = ref<HTMLElement>();
+function openPublicDeck() {
+  deckSection.value?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+}
 
 const fallbackText = ref("");
 
@@ -33,6 +40,16 @@ const resultCandidates = computed(() => {
     .map((cid) => pub.value?.candidates.find((item) => item.candidate_id === cid))
     .filter((item): item is NonNullable<typeof item> => item !== undefined);
 });
+const planCards = computed<SharedPlanCard[]>(() => resultCandidates.value.map((item, index) => ({
+  id: `result-${item.candidate_id}`,
+  category: item.category,
+  title: item.name,
+  subtitle: `${item.category} / 公开方案`,
+  detail: Object.entries(item.confirmed_attributes).map(([key, value]) => `${key}：${value}`).join(" · ") || `${item.category} · ¥${yuan(item.cost_cents)}`,
+  facts: [`¥${yuan(item.cost_cents)}`, `方案 v${recommendation.value?.result_version ?? 1}`],
+  accent: (["lilac", "peach", "mint"] as const)[index % 3],
+  symbol: (["orbit", "moon", "spark"] as const)[index % 3],
+})));
 const finalState = computed(() => {
   const status = pub.value?.status;
   if (status === "FINALIZED") {
@@ -126,7 +143,7 @@ onMounted(refresh);
 </script>
 
 <template>
-  <div class="action-page">
+  <div class="action-page" :class="{ 'result-deck-page': finalState && pub && resultCandidates.length }">
     <div v-if="loading" class="panel empty-state"><p>正在读取协商结果…</p></div>
 
     <div v-else-if="error" class="panel empty-state">
@@ -147,6 +164,8 @@ onMounted(refresh);
     </div>
 
     <template v-else-if="pub">
+      <ChoiceOrbit v-if="resultCandidates.length" presentation="public-plan" :entries="[]" :plan-names="resultCandidates.map(item => item.name)" :plan-details="planCards.map(item => item.detail)" :plan-title="pub.title" :plan-status="`${finalState.label} · ${finalState.desc}`" @complete="openPublicDeck" />
+      <div v-if="resultCandidates.length" ref="deckSection"><SharedPlanDeck :cards="planCards" :title="pub.title" :subtitle="finalState.desc" :status="finalState.label" :version="recommendation?.result_version ?? 1" /></div>
       <section class="panel">
         <div class="result-top">
           <div class="result-seal" :class="finalState.tone">
@@ -183,7 +202,7 @@ onMounted(refresh);
           </div>
         </div>
 
-        <div v-if="resultCandidates.length" class="dish-grid mt24">
+        <div v-if="resultCandidates.length > 6" class="dish-grid mt24">
           <CandidateCard
             v-for="candidate in resultCandidates"
             :key="candidate.candidate_id"
@@ -192,7 +211,7 @@ onMounted(refresh);
           />
         </div>
 
-        <div v-else class="empty-state">
+        <div v-else-if="!resultCandidates.length" class="empty-state">
           <p>本次没有留下公开组合。</p>
         </div>
 
@@ -232,3 +251,8 @@ onMounted(refresh);
     </template>
   </div>
 </template>
+
+<style scoped>
+.result-deck-page{max-width:none}.result-deck-page>.panel{max-width:940px;margin:30px auto}
+.result-deck-page .form-actions{position:static;bottom:auto}
+</style>
