@@ -96,6 +96,7 @@ onMounted(() => {
             {{ preset.emoji }} 发起{{ preset.label }}协商
           </router-link>
           <router-link to="/negotiations/new" class="btn">自定义发起</router-link>
+          <router-link to="/experience" class="btn soft">体验选择星轨 ↗</router-link>
         </div>
       </section>
 

@@ -1,0 +1,332 @@
+{
+  "checked_date": "2026-12-01 Asia/Shanghai",
+  "note": "Research metadata only. Line numbers refer to the historical Prettier-formatted local copy, not the one-line published bundle. Locate by class name when fetching online.",
+  "resources": [
+    {
+      "url": "https://lusion.co/",
+      "bytes": 59758,
+      "sha256": "2c11d830e186624ef651bd451ece84171886f6916051a12a71bcf584ba6eb349",
+      "content_type": "text/html; charset=UTF-8"
+    },
+    {
+      "url": "https://lusion.co/about",
+      "bytes": 59874,
+      "sha256": "8ca65fdaeb72ec291bbb6612a342af3b9e29d0754c43f25cf194f95bbae9b63f",
+      "content_type": "text/html"
+    },
+    {
+      "url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "bytes": 1251728,
+      "sha256": "b453312bc9b3ae3bdd64b4e57231ed06cd2cef222a26379288925afb4ae57a37",
+      "content_type": "application/javascript; charset=UTF-8"
+    },
+    {
+      "url": "https://lusion.co/_astro/about.CNa9RfUh.css",
+      "bytes": 90367,
+      "sha256": "f88b2a61d89b451fdc3e130e25050602c0c377482dd14fc404bf1a59cf6258b4",
+      "content_type": "text/css; charset=UTF-8"
+    }
+  ],
+  "classes": [
+    {
+      "class": "HomeBalloons",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 28156,
+      "historical_formatted_end_line": 28609
+    },
+    {
+      "class": "HomeBalloonsPhysics",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 28041,
+      "historical_formatted_end_line": 28151
+    },
+    {
+      "class": "HomeHeroSection",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 29866,
+      "historical_formatted_end_line": 30006
+    },
+    {
+      "class": "HomeReelSection",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 31983,
+      "historical_formatted_end_line": 32696
+    },
+    {
+      "class": "ProjectItem",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 32744,
+      "historical_formatted_end_line": 33010
+    },
+    {
+      "class": "ProjectItemList",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 33011,
+      "historical_formatted_end_line": 33133
+    },
+    {
+      "class": "GoalSectionRanges",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 36487,
+      "historical_formatted_end_line": 36620
+    },
+    {
+      "class": "GoalTunnels",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 36896,
+      "historical_formatted_end_line": 37142
+    },
+    {
+      "class": "GoalBlackTunnel",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 33619,
+      "historical_formatted_end_line": 33815
+    },
+    {
+      "class": "GoalWhiteTunnel",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 35476,
+      "historical_formatted_end_line": 35575
+    },
+    {
+      "class": "GoalTunnelGlass",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 35624,
+      "historical_formatted_end_line": 35760
+    },
+    {
+      "class": "HomeGoalSectionTunnelTitle",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 37148,
+      "historical_formatted_end_line": 37234
+    },
+    {
+      "class": "AboutHero",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 41291,
+      "historical_formatted_end_line": 41540
+    },
+    {
+      "class": "AboutHeroParticlesSimulation",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 39752,
+      "historical_formatted_end_line": 39850
+    },
+    {
+      "class": "AboutHeroParticles",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 40002,
+      "historical_formatted_end_line": 40164
+    },
+    {
+      "class": "AboutHeroScatter",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 39876,
+      "historical_formatted_end_line": 39904
+    },
+    {
+      "class": "AboutHeroLightField",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 39637,
+      "historical_formatted_end_line": 39743
+    },
+    {
+      "class": "AboutHeroRocks",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 40194,
+      "historical_formatted_end_line": 40362
+    },
+    {
+      "class": "AboutHeroGround",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 40387,
+      "historical_formatted_end_line": 40483
+    },
+    {
+      "class": "AboutHeroFog",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 40788,
+      "historical_formatted_end_line": 40874
+    },
+    {
+      "class": "AboutHeroFaces",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 40934,
+      "historical_formatted_end_line": 41115
+    },
+    {
+      "class": "AboutHeroLetters",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 41175,
+      "historical_formatted_end_line": 41286
+    },
+    {
+      "class": "AboutWhoSection",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 42304,
+      "historical_formatted_end_line": 42521
+    },
+    {
+      "class": "WhoSubsectionTeam",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 41854,
+      "historical_formatted_end_line": 42302
+    },
+    {
+      "class": "AboutClientSection",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 42525,
+      "historical_formatted_end_line": 42676
+    },
+    {
+      "class": "AboutAwardSection",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 44218,
+      "historical_formatted_end_line": 44460
+    },
+    {
+      "class": "AboutCapabilitySection",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 44463,
+      "historical_formatted_end_line": 44714
+    },
+    {
+      "class": "Header",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 38067,
+      "historical_formatted_end_line": 38350
+    },
+    {
+      "class": "TextAnimationHelper",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 41795,
+      "historical_formatted_end_line": 41847
+    },
+    {
+      "class": "TransitionOverlay",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 46836,
+      "historical_formatted_end_line": 46968
+    },
+    {
+      "class": "Preloader",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 50306,
+      "historical_formatted_end_line": 50403
+    },
+    {
+      "class": "EndSection",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 46498,
+      "historical_formatted_end_line": 46728
+    },
+    {
+      "class": "FlipSim",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 45598,
+      "historical_formatted_end_line": 46113
+    },
+    {
+      "class": "FlipAnimation",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 46152,
+      "historical_formatted_end_line": 46496
+    },
+    {
+      "class": "ScreenPaint",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 27736,
+      "historical_formatted_end_line": 27885
+    },
+    {
+      "class": "ScreenPaintDistortion",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 48240,
+      "historical_formatted_end_line": 48298
+    },
+    {
+      "class": "FooterSection",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 36223,
+      "historical_formatted_end_line": 36485
+    },
+    {
+      "class": "ScrollNavSection",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 46730,
+      "historical_formatted_end_line": 46780
+    },
+    {
+      "class": "ScrollManager",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 47489,
+      "historical_formatted_end_line": 47543
+    },
+    {
+      "class": "UfxMesh",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 30019,
+      "historical_formatted_end_line": 30140
+    },
+    {
+      "class": "SecondOrderDynamics",
+      "published_script_url": "https://lusion.co/_astro/hoisted.CUO_IjfL.js",
+      "historical_formatted_start_line": 26017,
+      "historical_formatted_end_line": 26139
+    }
+  ],
+  "sections": [
+    {
+      "id": "header",
+      "page": "https://lusion.co/"
+    },
+    {
+      "id": "home-hero",
+      "page": "https://lusion.co/"
+    },
+    {
+      "id": "home-reel",
+      "page": "https://lusion.co/"
+    },
+    {
+      "id": "home-featured",
+      "page": "https://lusion.co/"
+    },
+    {
+      "id": "home-goal",
+      "page": "https://lusion.co/"
+    },
+    {
+      "id": "end-section",
+      "page": "https://lusion.co/"
+    },
+    {
+      "id": "footer-section",
+      "page": "https://lusion.co/"
+    },
+    {
+      "id": "scroll-nav-section",
+      "page": "https://lusion.co/"
+    },
+    {
+      "id": "about-who-subsection-team",
+      "page": "https://lusion.co/about"
+    },
+    {
+      "id": "about-who",
+      "page": "https://lusion.co/about"
+    },
+    {
+      "id": "about-clients",
+      "page": "https://lusion.co/about"
+    },
+    {
+      "id": "about-award",
+      "page": "https://lusion.co/about"
+    },
+    {
+      "id": "about-capability",
+      "page": "https://lusion.co/about"
+    }
+  ]
+}

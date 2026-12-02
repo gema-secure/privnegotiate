@@ -4,20 +4,24 @@ import { useRoute } from "vue-router";
 import { showToast } from "vant";
 import AppIcon from "../components/AppIcon.vue";
 import CandidateCard from "../components/CandidateCard.vue";
+import ChoiceOrbit from "../components/ChoiceOrbit.vue";
+import SharedPlanDeck from "../components/SharedPlanDeck.vue";
+import type { SharedPlanCard } from "../experience/types";
 import { api, errorMessage } from "../api";
 import { statusLabel, yuan } from "../format";
 import { detectScenario, SCENARIO_VOICE } from "../scenario";
 import { shareOrDownloadCard } from "../shareCard";
-import { getSession, loadSession } from "../session";
-import type { PublicNegotiation } from "../types";
+import { useNegotiationState } from "../useNegotiationState";
+
 
 const route = useRoute();
 const id = Number(route.params.id);
-loadSession(id);
+const { pub, loading, error, refresh: refreshState } = useNegotiationState(id, { personal: false });
+const deckSection = ref<HTMLElement>();
+function openPublicDeck() {
+  deckSection.value?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+}
 
-const pub = ref<PublicNegotiation | null>(null);
-const loading = ref(true);
-const error = ref("");
 const fallbackText = ref("");
 
 const recommendation = computed(() => pub.value?.recommendation ?? null);
@@ -36,15 +40,25 @@ const resultCandidates = computed(() => {
     .map((cid) => pub.value?.candidates.find((item) => item.candidate_id === cid))
     .filter((item): item is NonNullable<typeof item> => item !== undefined);
 });
+const planCards = computed<SharedPlanCard[]>(() => resultCandidates.value.map((item, index) => ({
+  id: `result-${item.candidate_id}`,
+  category: item.category,
+  title: item.name,
+  subtitle: `${item.category} / 公开方案`,
+  detail: Object.entries(item.confirmed_attributes).map(([key, value]) => `${key}：${value}`).join(" · ") || `${item.category} · ¥${yuan(item.cost_cents)}`,
+  facts: [`¥${yuan(item.cost_cents)}`, `方案 v${recommendation.value?.result_version ?? 1}`],
+  accent: (["lilac", "peach", "mint"] as const)[index % 3],
+  symbol: (["orbit", "moon", "spark"] as const)[index % 3],
+})));
 const finalState = computed(() => {
   const status = pub.value?.status;
   if (status === "FINALIZED") {
     return {
       tone: "",
       icon: "check",
-      title: "大家，都点了头。",
-      desc: "所有成员已针对同一版本明确接受。这不是系统替你们做的决定。",
-      label: "全员已确认",
+      title: "当前参与成员已确认。",
+      desc: "当前参与成员已针对同一版本明确接受，确认范围不含已离开或被移除成员。",
+      label: "当前参与成员已确认",
       badge: "green" as const,
     };
   }
@@ -80,27 +94,13 @@ const planText = computed(() => {
     recommendation.value ? `方案 v${recommendation.value.result_version}：${names}` : "方案：暂未形成",
     `总费用：${cost} / 预算 ${budget}`,
     `结果：${statusLabel(pub.value.status)}`,
+    pub.value.membership ? `确认范围：当前参与 ${pub.value.membership.participating_count} 人；离开 ${pub.value.membership.left_count} 人，移除 ${pub.value.membership.removed_count} 人，未确认 ${pub.value.membership.unconfirmed_count} 人` : "",
   ].join("\n");
 });
 
 async function refresh() {
-  error.value = "";
-  try {
-    const identity = getSession(id);
-    if (!identity) {
-      pub.value = null;
-      fallbackText.value = "";
-      error.value = "协商结果仅本协商成员可见，请使用自己的成员身份进入。";
-      return;
-    }
-    pub.value = await api.publicView(id, identity.token);
-  } catch (err) {
-    pub.value = null;
-    fallbackText.value = "";
-    error.value = errorMessage(err);
-  } finally {
-    loading.value = false;
-  }
+  await refreshState();
+  if (!pub.value) fallbackText.value = "";
 }
 
 async function copyPlan() {
@@ -143,7 +143,7 @@ onMounted(refresh);
 </script>
 
 <template>
-  <div class="action-page">
+  <div class="action-page" :class="{ 'result-deck-page': finalState && pub && resultCandidates.length }">
     <div v-if="loading" class="panel empty-state"><p>正在读取协商结果…</p></div>
 
     <div v-else-if="error" class="panel empty-state">
@@ -164,6 +164,8 @@ onMounted(refresh);
     </div>
 
     <template v-else-if="pub">
+      <ChoiceOrbit v-if="resultCandidates.length" presentation="public-plan" :entries="[]" :plan-names="resultCandidates.map(item => item.name)" :plan-details="planCards.map(item => item.detail)" :plan-title="pub.title" :plan-status="`${finalState.label} · ${finalState.desc}`" @complete="openPublicDeck" />
+      <div v-if="resultCandidates.length" ref="deckSection"><SharedPlanDeck :cards="planCards" :title="pub.title" :subtitle="finalState.desc" :status="finalState.label" :version="recommendation?.result_version ?? 1" /></div>
       <section class="panel">
         <div class="result-top">
           <div class="result-seal" :class="finalState.tone">
@@ -172,6 +174,8 @@ onMounted(refresh);
           <span class="badge" :class="finalState.badge">{{ finalState.label }}</span>
           <h1>{{ finalState.title }}</h1>
           <p>{{ finalState.desc }}</p>
+          <p v-if="pub.membership" class="hint mt16">当前参与 {{ pub.membership.participating_count }} 人 · 离开 {{ pub.membership.left_count }} 人 · 移除 {{ pub.membership.removed_count }} 人 · 未确认 {{ pub.membership.unconfirmed_count }} 人</p>
+          <p v-if="pub.membership?.has_recorded_objection" class="hint mt8">历史曾有明确异议，记录继续保留。</p>
         </div>
 
         <div v-if="recommendation" class="summary mt24">
@@ -198,16 +202,16 @@ onMounted(refresh);
           </div>
         </div>
 
-        <div v-if="resultCandidates.length" class="dish-grid mt24">
+        <div v-if="resultCandidates.length > 6" class="dish-grid mt24">
           <CandidateCard
             v-for="candidate in resultCandidates"
             :key="candidate.candidate_id"
             :candidate="candidate"
-            :badge="pub.status === 'FINALIZED' ? '全员确认' : '公开组合'"
+            :badge="pub.status === 'FINALIZED' ? '当前成员确认' : '公开组合'"
           />
         </div>
 
-        <div v-else class="empty-state">
+        <div v-else-if="!resultCandidates.length" class="empty-state">
           <p>本次没有留下公开组合。</p>
         </div>
 
@@ -247,3 +251,8 @@ onMounted(refresh);
     </template>
   </div>
 </template>
+
+<style scoped>
+.result-deck-page{max-width:none}.result-deck-page>.panel{max-width:940px;margin:30px auto}
+.result-deck-page .form-actions{position:static;bottom:auto}
+</style>
