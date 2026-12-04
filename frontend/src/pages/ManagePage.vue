@@ -5,6 +5,7 @@ import { showConfirmDialog, showToast } from "vant";
 import AppIcon from "../components/AppIcon.vue";
 import AttributeChips from "../components/AttributeChips.vue";
 import QrCode from "../components/QrCode.vue";
+import XpPageState from "../components/XpPageState.vue";
 import { ApiError, api, errorMessage } from "../api";
 import { parseYuan, shortDate, statusLabel, yuan } from "../format";
 import { session } from "../session";
@@ -342,260 +343,263 @@ onMounted(refresh);
 </script>
 
 <template>
-  <div class="action-page">
-    <div v-if="loading" class="panel empty-state"><p>正在读取协商设置…</p></div>
+  <XpPageState v-if="loading" state="loading" description="正在读取协商设置…" />
 
-    <div v-else-if="!token" class="panel empty-state">
-      <div class="empty-icon"><AppIcon name="lock" :size="22" /></div>
-      <h3>需要发起者身份</h3>
-      <p>请使用创建协商时保存的身份进入。</p>
-      <router-link to="/" class="btn soft mt16">返回首页</router-link>
+  <XpPageState
+    v-else-if="!token"
+    state="unauth"
+    description="请使用创建协商时保存的身份进入。"
+    action-label="返回首页"
+    action-to="/"
+  />
+
+  <XpPageState
+    v-else-if="!isInitiator"
+    state="unauth"
+    icon="shield"
+    title="这里只对发起者开放"
+    description="成员可以查看公共条件，但无权处理补充顾虑或调整公共规则。"
+    action-label="回到公共看板"
+    :action-to="`/n/${id}`"
+  />
+
+  <XpPageState
+    v-else-if="error && !pub"
+    state="error"
+    :description="error"
+    @retry="refresh"
+  />
+
+  <div v-else-if="pub && me" class="xp-page xp-manage">
+    <div class="xp-head">
+      <span class="xp-kicker">FOR THE WHOLE TABLE</span>
+      <h1 class="xp-title xp-mt-16">主持协商，<em>但不替别人决定</em>。</h1>
+      <p class="xp-lede xp-mt-16">你可以调整公共条件、处理获准分享的顾虑。个人底线和完整回答始终归成员本人。</p>
     </div>
 
-    <div v-else-if="!isInitiator" class="panel empty-state">
-      <div class="empty-icon"><AppIcon name="shield" :size="22" /></div>
-      <h3>这里只对发起者开放</h3>
-      <p>成员可以查看公共条件，但无权处理补充顾虑或调整公共规则。</p>
-      <router-link :to="`/n/${id}`" class="btn soft mt16">回到公共看板</router-link>
-    </div>
+    <section v-if="inviteLink && !pub.membership?.frozen" class="xp-panel">
+      <div class="xp-panel-head">
+        <div>
+          <span class="xp-kicker">INVITE</span>
+          <h2 class="xp-mt-8">邀请成员</h2>
+          <p>当面聚餐时让对方直接扫二维码，或把链接发到群里。</p>
+        </div>
+        <button type="button" class="xp-btn xp-btn--small" @click="copyInvite">
+          <AppIcon name="copy" :size="14" />
+          复制链接
+        </button>
+      </div>
+      <div class="xp-invite">
+        <div class="xp-invite-qr">
+          <QrCode :value="inviteLink" :size="176" />
+          <p class="xp-hint">同一个链接可邀请多位成员，各自获得独立身份</p>
+        </div>
+        <div>
+          <span class="xp-label">邀请链接</span>
+          <div class="xp-invite-copy">{{ inviteLink }}</div>
+        </div>
+      </div>
+    </section>
 
-    <div v-else-if="error && !pub" class="panel empty-state">
-      <div class="empty-icon"><AppIcon name="warning" :size="22" /></div>
-      <h3>暂时无法读取</h3>
-      <p>{{ error }}</p>
-      <button type="button" class="btn soft mt16" @click="refresh">重试</button>
-    </div>
-
-    <template v-else-if="pub && me">
-      <div class="page-intro">
-        <span class="eyebrow">FOR THE WHOLE TABLE</span>
-        <h1>主持协商，但不替别人决定。</h1>
-        <p>你可以调整公共条件、处理获准分享的顾虑。个人底线和完整回答始终归成员本人。</p>
+    <section class="xp-panel xp-mt-16">
+      <div class="xp-panel-head">
+        <div>
+          <span class="xp-kicker">PUBLIC CONDITIONS</span>
+          <h2 class="xp-mt-8">公共条件</h2>
+          <p>当前状态「{{ statusLabel(pub.status) }}」 · 第 {{ pub.round_no }} / {{ pub.conditions.round_limit }} 轮</p>
+        </div>
+        <span class="xp-tag">条件 v{{ pub.conditions.condition_version }}</span>
       </div>
 
-      <section v-if="inviteLink && !pub.membership?.frozen" class="panel">
-        <div class="between panel-header">
-          <div>
-            <h2>邀请成员</h2>
-            <p class="hint mt8">当面聚餐时让对方直接扫二维码，或把链接发到群里。</p>
-          </div>
-          <button type="button" class="btn soft small" @click="copyInvite">
-            <AppIcon name="copy" :size="14" />
-            复制链接
+      <div class="xp-manage-grid">
+        <div class="xp-metric">
+          <div class="xp-metric-label"><AppIcon name="wallet" :size="15" /> 总预算</div>
+          <div class="xp-metric-value">¥{{ yuan(pub.conditions.budget_cents) }}</div>
+          <p class="xp-metric-desc">全组总额，不是人均</p>
+        </div>
+        <div class="xp-metric">
+          <div class="xp-metric-label"><AppIcon name="plate" :size="15" /> 目标数量</div>
+          <div class="xp-metric-value">{{ pub.conditions.exact_count }} <small>项</small></div>
+          <p class="xp-metric-desc">{{ pub.candidates.length }} 个候选</p>
+        </div>
+        <div class="xp-metric">
+          <div class="xp-metric-label"><AppIcon name="clock" :size="15" /> 轮数上限</div>
+          <div class="xp-metric-value">{{ pub.conditions.round_limit }} <small>轮</small></div>
+          <p class="xp-metric-desc">达到上限仍需全员确认</p>
+        </div>
+        <div class="xp-metric">
+          <div class="xp-metric-label"><AppIcon name="users" :size="15" /> 小组人数</div>
+          <div class="xp-metric-value">{{ pub.conditions.member_count }} <small>人</small></div>
+          <p class="xp-metric-desc">创建时声明的规模</p>
+        </div>
+      </div>
+
+      <div class="xp-note xp-mt-24">
+        <AppIcon name="info" :size="15" />
+        <span>
+          公共条件只在处理顾虑或继续协商时调整；任何实质修改都会使旧版本的成员确认失效，
+          并且只影响公共约束，不会放宽个人底线。
+        </span>
+      </div>
+
+      <div v-if="canRetry" class="xp-form-actions">
+        <p>上次计算未完成，可基于同一批已确认条件重试。</p>
+        <div class="xp-actions">
+          <button type="button" class="xp-btn xp-btn--solid" :disabled="busy" @click="retryCompute">
+            <AppIcon name="retry" :size="16" />
+            {{ busy ? "重试中…" : "重试计算" }}
           </button>
         </div>
-        <div class="invite-qr">
-          <QrCode :value="inviteLink" :size="176" />
-          <p class="hint">同一个链接可邀请多位成员，各自获得独立身份</p>
-        </div>
-      </section>
+      </div>
+    </section>
 
-      <section class="panel mt16">
-        <div class="between panel-header">
-          <div>
-            <h2>公共条件</h2>
-            <p class="hint mt8">当前状态「{{ statusLabel(pub.status) }}」 · 第 {{ pub.round_no }} / {{ pub.conditions.round_limit }} 轮</p>
-          </div>
-          <span class="badge outline">条件 v{{ pub.conditions.condition_version }}</span>
+    <section class="xp-panel xp-mt-16">
+      <div class="xp-panel-head">
+        <div>
+          <span class="xp-kicker">ATTRIBUTE FACTS</span>
+          <h2 class="xp-mt-8">候选属性事实</h2>
+          <p>三态：已知含 / 已知不含 / 未知。人工修正只改事实，不会改动任何成员的底线，也不会替成员做判断。</p>
         </div>
+        <span class="xp-tag">{{ markedCount }} / {{ pub.candidates.length }} 已标注</span>
+      </div>
 
-        <div class="summary">
-          <div class="metric">
-            <div class="metric-label"><AppIcon name="wallet" :size="15" /> 总预算</div>
-            <div class="metric-value">¥{{ yuan(pub.conditions.budget_cents) }}</div>
-            <p class="metric-desc">全组总额，不是人均</p>
+      <div class="xp-attr-fact-list">
+        <div v-for="candidate in pub.candidates" :key="candidate.candidate_id" class="xp-attr-fact">
+          <div class="xp-attr-fact-main">
+            <div class="xp-attr-fact-name">
+              <strong>{{ candidate.name }}</strong>
+              <span class="xp-hint"> · {{ candidate.category }} · ¥{{ yuan(candidate.cost_cents) }}</span>
+            </div>
+            <AttributeChips :attributes="candidate.attributes" show-source compact dark />
           </div>
-          <div class="metric">
-            <div class="metric-label"><AppIcon name="plate" :size="15" /> 目标数量</div>
-            <div class="metric-value">{{ pub.conditions.exact_count }} <small>项</small></div>
-            <p class="metric-desc">{{ pub.candidates.length }} 个候选</p>
+          <button
+            v-if="isInitiator"
+            type="button"
+            class="xp-btn xp-btn--small xp-btn--ghost"
+            @click="startEdit(candidate)"
+          >
+            {{ editingCandidateId === candidate.candidate_id ? "收起" : "修正属性" }}
+          </button>
+        </div>
+      </div>
+
+      <div v-if="editingCandidateId" class="xp-attr-edit-panel">
+        <p class="xp-hint">当前编辑的修改会以「修正」来源留痕；未知可以保留，不必强行填成不含。</p>
+        <div class="xp-attr-edit-grid">
+          <div v-for="(attr, index) in attrEdits" :key="attr.key" class="xp-attr-edit-row">
+            <b>{{ attr.key }}</b>
+            <select v-model="attrEdits[index].state" class="xp-select" :aria-label="`${attr.key} 的状态`">
+              <option v-for="option in ATTR_OPTIONS" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </option>
+            </select>
           </div>
-          <div class="metric">
-            <div class="metric-label"><AppIcon name="clock" :size="15" /> 轮数上限</div>
-            <div class="metric-value">{{ pub.conditions.round_limit }} <small>轮</small></div>
-            <p class="metric-desc">达到上限仍需全员确认</p>
-          </div>
-          <div class="metric">
-            <div class="metric-label"><AppIcon name="users" :size="15" /> 小组人数</div>
-            <div class="metric-value">{{ pub.conditions.member_count }} <small>人</small></div>
-            <p class="metric-desc">创建时声明的规模</p>
+          <div class="xp-attr-edit-row">
+            <input v-model="newAttrKey" class="xp-input" maxlength="64" placeholder="新增属性名" />
+            <select v-model="newAttrState" class="xp-select" aria-label="新增属性状态">
+              <option v-for="option in ATTR_OPTIONS" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+            <button type="button" class="xp-btn xp-btn--small" @click="addEditAttribute">添加</button>
           </div>
         </div>
-
-        <div class="notice mt24">
-          <AppIcon name="info" :size="15" />
-          <span>
-            公共条件只在处理顾虑或继续协商时调整；任何实质修改都会使旧版本的成员确认失效，
-            并且只影响公共约束，不会放宽个人底线。
-          </span>
+        <input
+          v-model="attrReason"
+          class="xp-input xp-mt-12"
+          maxlength="500"
+          placeholder="修正原因（可选，仅用于留痕）"
+        />
+        <div class="xp-actions xp-mt-12">
+          <button type="button" class="xp-btn xp-btn--ghost" @click="editingCandidateId = null">取消</button>
+          <button type="button" class="xp-btn xp-btn--solid" :disabled="attrBusy" @click="saveAttributes">
+            {{ attrBusy ? "保存中…" : "保存属性事实" }}
+          </button>
         </div>
+      </div>
+    </section>
 
-        <div v-if="canRetry" class="form-actions">
-          <p>上次计算未完成，可基于同一批已确认条件重试。</p>
-          <div class="actions">
-            <button type="button" class="btn primary" :disabled="busy" @click="retryCompute">
-              <AppIcon name="retry" :size="16" />
-              {{ busy ? "重试中…" : "重试计算" }}
-            </button>
+    <section class="xp-panel xp-mt-16">
+      <div class="xp-panel-head">
+        <div>
+          <span class="xp-kicker">SHARED CONCERNS</span>
+          <h2 class="xp-mt-8">获准分享的补充顾虑</h2>
+          <p>仅显示成员明确同意交给你的本次内容，不附带身份与历史回答。</p>
+        </div>
+        <span class="xp-tag" :class="openConcerns.length ? 'xp-tag--peach' : ''">{{ openConcerns.length }} 条待处理</span>
+      </div>
+
+      <div v-if="!concerns.length" class="xp-empty">
+        <h3>还没有人补充顾虑</h3>
+        <p>成员在私下确认页选择「我还有顾虑」并提交后，内容会出现在这里。</p>
+      </div>
+
+      <div v-else class="xp-concern-list">
+        <article v-for="concern in concerns" :key="concern.concern_id" class="xp-concern">
+          <div class="xp-between xp-wrap">
+            <span class="xp-tag" :class="concern.status === 'open' ? 'xp-tag--peach' : 'xp-tag--mint'">
+              {{ concern.status === "open" ? "待处理" : "已处理" }}
+            </span>
+            <span class="xp-label">方案 v{{ concern.result_version }} · {{ shortDate(concern.created_at) }} · 不附身份</span>
           </div>
-        </div>
-      </section>
-
-      <section class="panel mt16">
-        <div class="between panel-header">
-          <div>
-            <h2>候选属性事实</h2>
-            <p class="hint mt8">
-              三态：已知含 / 已知不含 / 未知。人工修正只改事实，不会改动任何成员的底线，也不会替成员做判断。
+          <blockquote>{{ concern.text }}</blockquote>
+          <div class="xp-concern-summary">
+            <div class="xp-between">
+              <span class="xp-label">摘要</span>
+              <span class="xp-tag" :class="concern.summary_source === 'llm' ? 'xp-tag--mint' : ''">
+                {{ SUMMARY_SOURCE_LABEL[concern.summary_source] }}
+              </span>
+            </div>
+            <template v-if="editingConcernId === concern.concern_id">
+              <textarea
+                v-model="summaryDraft"
+                rows="3"
+                maxlength="200"
+                class="xp-summary-input"
+                placeholder="改写摘要；原文不会被修改"
+              />
+              <div class="xp-actions xp-mt-8">
+                <button type="button" class="xp-btn xp-btn--ghost xp-btn--small" @click="editingConcernId = null">
+                  取消
+                </button>
+                <button
+                  type="button"
+                  class="xp-btn xp-btn--solid xp-btn--small"
+                  :disabled="summaryBusy"
+                  @click="saveSummary(concern)"
+                >
+                  {{ summaryBusy ? "保存中…" : "保存摘要" }}
+                </button>
+              </div>
+            </template>
+            <p v-else-if="concern.summary">{{ concern.summary }}</p>
+            <p v-else class="xp-hint">没有摘要，仅展示原文；可手工补充。</p>
+            <p v-if="concern.summary_degraded && concern.summary_source !== 'manual'" class="xp-hint">
+              AI 摘要不可用{{ concernDegradedText(concern) }}，可手工修正。
             </p>
           </div>
-          <span class="badge outline">{{ markedCount }} / {{ pub.candidates.length }} 已标注</span>
-        </div>
+          <button
+            v-if="isInitiator && editingConcernId !== concern.concern_id"
+            type="button"
+            class="xp-btn xp-btn--small xp-btn--ghost xp-mt-8"
+            @click="startEditSummary(concern)"
+          >
+            修正摘要
+          </button>
+          <p class="xp-hint xp-mt-8">原文完整保留，未以摘要替换。</p>
+        </article>
+      </div>
 
-        <div class="attr-fact-list">
-          <div v-for="candidate in pub.candidates" :key="candidate.candidate_id" class="attr-fact">
-            <div class="attr-fact-main">
-              <div class="attr-fact-name">
-                <strong>{{ candidate.name }}</strong>
-                <span class="hint"> · {{ candidate.category }} · ¥{{ yuan(candidate.cost_cents) }}</span>
-              </div>
-              <AttributeChips :attributes="candidate.attributes" show-source compact />
-            </div>
-            <button
-              v-if="isInitiator"
-              type="button"
-              class="btn ghost small"
-              @click="startEdit(candidate)"
-            >
-              {{ editingCandidateId === candidate.candidate_id ? "收起" : "修正属性" }}
-            </button>
-          </div>
-        </div>
+      <div v-if="!decidable" class="xp-note xp-mt-16">
+        <AppIcon name="clock" :size="15" />
+        <span>当前状态不接受发起者决策。等待成员确认或本轮计算结束后再处理。</span>
+      </div>
 
-        <div v-if="editingCandidateId" class="attr-edit-panel">
-          <p class="hint">当前编辑的修改会以「修正」来源留痕；未知可以保留，不必强行填成不含。</p>
-          <div class="attr-edit-grid">
-            <div v-for="(attr, index) in attrEdits" :key="attr.key" class="attr-edit-row">
-              <b>{{ attr.key }}</b>
-              <select v-model="attrEdits[index].state" :aria-label="`${attr.key} 的状态`">
-                <option v-for="option in ATTR_OPTIONS" :key="option.value" :value="option.value">
-                  {{ option.label }}
-                </option>
-              </select>
-            </div>
-            <div class="attr-edit-row">
-              <input v-model="newAttrKey" maxlength="64" placeholder="新增属性名" />
-              <select v-model="newAttrState" aria-label="新增属性状态">
-                <option v-for="option in ATTR_OPTIONS" :key="option.value" :value="option.value">
-                  {{ option.label }}
-                </option>
-              </select>
-              <button type="button" class="btn soft small" @click="addEditAttribute">添加</button>
-            </div>
-          </div>
-          <input
-            v-model="attrReason"
-            maxlength="500"
-            placeholder="修正原因（可选，仅用于留痕）"
-            class="attr-reason"
-          />
-          <div class="actions mt8">
-            <button type="button" class="btn ghost" @click="editingCandidateId = null">取消</button>
-            <button type="button" class="btn primary" :disabled="attrBusy" @click="saveAttributes">
-              {{ attrBusy ? "保存中…" : "保存属性事实" }}
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <section class="panel mt16">
-        <div class="between panel-header">
-          <div>
-            <h2>获准分享的补充顾虑</h2>
-            <p class="hint mt8">仅显示成员明确同意交给你的本次内容，不附带身份与历史回答。</p>
-          </div>
-          <span class="badge" :class="openConcerns.length ? 'amber' : ''">
-            {{ openConcerns.length }} 条待处理
-          </span>
-        </div>
-
-        <div v-if="!concerns.length" class="empty-state">
-          <div class="empty-icon"><AppIcon name="chat" :size="22" /></div>
-          <h3>还没有人补充顾虑</h3>
-          <p>成员在私下确认页选择「我还有顾虑」并提交后，内容会出现在这里。</p>
-        </div>
-
-        <div v-else>
-          <article v-for="concern in concerns" :key="concern.concern_id" class="concern-card">
-            <div class="between">
-              <span class="concern-meta">
-                <span class="badge" :class="concern.status === 'open' ? 'amber' : 'green'">
-                  {{ concern.status === "open" ? "待处理" : "已处理" }}
-                </span>
-                方案 v{{ concern.result_version }} · {{ shortDate(concern.created_at) }}
-              </span>
-              <span class="small-label">不附身份</span>
-            </div>
-            <blockquote>{{ concern.text }}</blockquote>
-            <div class="concern-summary">
-              <div class="between">
-                <span class="small-label">摘要</span>
-                <span
-                  class="badge"
-                  :class="concern.summary_source === 'llm' ? 'green' : 'outline'"
-                >
-                  {{ SUMMARY_SOURCE_LABEL[concern.summary_source] }}
-                </span>
-              </div>
-              <template v-if="editingConcernId === concern.concern_id">
-                <textarea
-                  v-model="summaryDraft"
-                  rows="3"
-                  maxlength="200"
-                  class="summary-input"
-                  placeholder="改写摘要；原文不会被修改"
-                ></textarea>
-                <div class="actions mt8">
-                  <button type="button" class="btn ghost small" @click="editingConcernId = null">
-                    取消
-                  </button>
-                  <button
-                    type="button"
-                    class="btn primary small"
-                    :disabled="summaryBusy"
-                    @click="saveSummary(concern)"
-                  >
-                    {{ summaryBusy ? "保存中…" : "保存摘要" }}
-                  </button>
-                </div>
-              </template>
-              <p v-else-if="concern.summary">{{ concern.summary }}</p>
-              <p v-else class="hint">没有摘要，仅展示原文；可手工补充。</p>
-              <p v-if="concern.summary_degraded && concern.summary_source !== 'manual'" class="hint">
-                AI 摘要不可用{{ concernDegradedText(concern) }}，可手工修正。
-              </p>
-            </div>
-            <button
-              v-if="isInitiator && editingConcernId !== concern.concern_id"
-              type="button"
-              class="link-btn"
-              @click="startEditSummary(concern)"
-            >
-              修正摘要
-            </button>
-            <p class="hint">原文完整保留，未以摘要替换。</p>
-          </article>
-        </div>
-
-        <div v-if="!decidable" class="notice mt16">
-          <AppIcon name="clock" :size="15" />
-          <span>当前状态不接受发起者决策。等待成员确认或本轮计算结束后再处理。</span>
-        </div>
-
-        <template v-else>
-          <div class="divider" />
+      <template v-else>
+        <div class="xp-divider" />
+        <div class="xp-decision">
           <h3>如何处理</h3>
-          <div class="inline-options">
+          <div class="xp-inline-options">
             <label>
               <input v-model="action" type="radio" name="decision" value="continue" />
               调整条件并继续
@@ -606,56 +610,53 @@ onMounted(refresh);
             </label>
           </div>
 
-          <div v-if="action === 'continue'" class="field-grid mt16">
-            <div class="field">
+          <div v-if="action === 'continue'" class="xp-form-grid">
+            <div class="xp-field">
               <label for="manage-budget">总预算 / 元</label>
-              <input id="manage-budget" v-model="budgetInput" type="number" min="1" step="0.01" />
-              <span class="hint">修改后将重新计算，并清除旧版本确认。</span>
+              <input id="manage-budget" v-model="budgetInput" type="number" min="1" step="0.01" class="xp-input" />
+              <span class="xp-hint">修改后将重新计算，并清除旧版本确认。</span>
             </div>
-            <div class="field">
+            <div class="xp-field">
               <label for="manage-rounds">追加轮数</label>
-              <input id="manage-rounds" v-model.number="extraRounds" type="number" min="1" max="10" />
-              <span class="hint">1–10 轮。继续协商必须追加轮数或调整公共条件。</span>
+              <input id="manage-rounds" v-model.number="extraRounds" type="number" min="1" max="10" class="xp-input" />
+              <span class="xp-hint">1–10 轮。继续协商必须追加轮数或调整公共条件。</span>
             </div>
           </div>
-          <div v-else class="notice amber mt16">
+          <div v-else class="xp-note xp-note--warn">
             <AppIcon name="warning" :size="15" />
             <span>
               结束时公开方案会保留，但结果标记为「存在未解决顾虑」，不会显示为全员同意。
             </span>
           </div>
 
-          <div v-if="action === 'continue'" class="notice mt16">
+          <div v-if="action === 'continue'" class="xp-note">
             <AppIcon name="shield" :size="15" />
             <span>涉及个人限制的修改仍回到本人确认；发起者不能代替成员放宽底线。</span>
           </div>
 
           <div
             v-if="decisionNotice"
-            class="notice decision-notice mt16"
-            :class="decisionNotice.tone === 'warn' ? 'amber' : ''"
+            class="xp-note xp-mt-16"
+            :class="{ 'xp-note--warn': decisionNotice.tone === 'warn' }"
             role="status"
           >
-            <AppIcon
-              :name="decisionNotice.tone === 'warn' ? 'warning' : 'info'"
-              :size="15"
-            />
+            <AppIcon :name="decisionNotice.tone === 'warn' ? 'warning' : 'info'" :size="15" />
             <span>
               <b>{{ decisionNotice.title }}</b>
               <span>{{ decisionNotice.text }}</span>
             </span>
           </div>
 
-          <div v-if="error" class="error-box" role="alert">{{ error }}</div>
+          <div v-if="error" class="xp-error" role="alert">{{ error }}</div>
 
-          <div class="form-actions">
+          <div class="xp-form-actions">
             <p>你的操作会写入协商事件记录。</p>
-            <div class="actions">
-              <button type="button" class="btn soft" @click="refresh">刷新</button>
+            <div class="xp-actions">
+              <button type="button" class="xp-btn" @click="refresh">刷新</button>
               <button
                 type="button"
-                class="btn"
-                :class="action === 'stop' ? 'danger' : 'primary'"
+                class="xp-btn"
+                :class="action === 'stop' ? 'xp-btn--danger' : 'xp-btn--solid'"
                 :disabled="busy"
                 @click="submitDecision"
               >
@@ -663,8 +664,8 @@ onMounted(refresh);
               </button>
             </div>
           </div>
-        </template>
-      </section>
-    </template>
+        </div>
+      </template>
+    </section>
   </div>
 </template>

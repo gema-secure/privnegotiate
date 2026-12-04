@@ -591,131 +591,132 @@ async function copyLink() {
 </script>
 
 <template>
-  <div class="home-wrap">
+  <div class="xp-public">
     <PublicHeader />
-    <main class="home-main" style="max-width: 920px">
-      <div v-if="created" class="panel">
-        <span class="badge green">协商已创建</span>
-        <h1 class="mt16" style="font-size: 27px">接下来，先把每个人请进来。</h1>
-        <p class="muted mt8" style="font-size: 13px">
+    <main class="xp-page xp-create">
+      <section v-if="created" class="xp-create-done">
+        <span class="xp-kicker">NEGOTIATION CREATED</span>
+        <h1 class="xp-title xp-mt-16">接下来，<br />先把每个人请进来。</h1>
+        <p class="xp-lede xp-mt-16">
           每位成员使用同一条公共邀请链接，但会获得各自独立的成员身份。
           创建后首先收集底线，不能跳过该环节直接宣称全组可行。
         </p>
-        <div class="invite-result">
-          <h2>公共邀请链接</h2>
-          <p class="hint">群发给小组成员即可；成员的回答与记录彼此不可见。</p>
-          <div class="copy-box">{{ created.link }}</div>
-          <div class="invite-qr">
-            <QrCode :value="created.link" :size="152" />
-            <p class="hint">面对面聚餐时，直接让对方扫码加入</p>
+
+        <div class="xp-invite xp-mt-32">
+          <div class="xp-invite-copy">
+            <span class="xp-label">PUBLIC INVITE / 公共邀请</span>
+            <h2>把位置留给每一个人。</h2>
+            <p class="xp-hint">群发给小组成员即可；成员的回答与记录彼此不可见。</p>
+            <div class="xp-copy">{{ created.link }}</div>
+            <div class="xp-actions">
+              <button type="button" class="xp-btn xp-btn--solid" @click="copyLink">
+                <AppIcon name="copy" :size="14" />复制邀请链接
+              </button>
+              <button type="button" class="xp-btn" @click="router.push(`/n/${created.id}`)">
+                进入公共看板
+              </button>
+              <button type="button" class="xp-btn xp-btn--ghost" @click="router.push(`/n/${created.id}/me/bottomlines`)">
+                先确认我的底线
+              </button>
+            </div>
           </div>
-          <div class="top-actions">
-            <button type="button" class="btn primary" @click="copyLink">
-              <AppIcon name="copy" :size="16" />
-              复制邀请链接
-            </button>
-            <button type="button" class="btn soft" @click="router.push(`/n/${created.id}`)">
-              进入公共看板
-            </button>
-            <button
-              type="button"
-              class="btn ghost"
-              @click="router.push(`/n/${created.id}/me/bottomlines`)"
-            >
-              先确认我的底线
-            </button>
+          <div class="xp-invite-qr">
+            <QrCode :value="created.link" :size="176" />
+            <span class="xp-label">SCAN TO JOIN</span>
+            <p class="xp-hint">面对面时，让对方直接扫码加入</p>
           </div>
         </div>
-      </div>
+      </section>
 
       <template v-else>
-        <div class="page-intro">
-          <span class="eyebrow">LET'S MAKE ROOM FOR EVERYONE</span>
-          <h1>发起一次，舒服的共同决定。</h1>
-          <p>先定共同条件，准备候选清单，再邀请每个人独立表达。</p>
-          <div v-if="replayedFrom" class="notice mt16">
-            <AppIcon name="history" :size="15" />
+        <section class="xp-head">
+          <span class="xp-kicker">LET'S MAKE ROOM FOR EVERYONE</span>
+          <h1 class="xp-title xp-mt-16">发起一次，<br />舒服的共同决定。</h1>
+          <p class="xp-lede xp-mt-16">先定共同条件，准备候选清单，再邀请每个人独立表达。</p>
+          <div v-if="replayedFrom" class="xp-note xp-mt-16">
+            <AppIcon name="history" :size="14" />
             <span>已沿用上一次协商的候选与条件，确认后即可邀请新成员。</span>
           </div>
-        </div>
+        </section>
 
-        <div class="wizard-steps">
+        <div class="xp-steps">
           <div
             v-for="(label, index) in ['共同条件', '导入候选', '检查并邀请']"
             :key="label"
-            class="wizard-step"
-            :class="{ active: index + 1 <= step }"
+            class="xp-step"
+            :class="{ active: index + 1 === step, done: index + 1 < step }"
           >
-            0{{ index + 1 }} · {{ label }}
+            <span class="idx">0{{ index + 1 }}</span>
+            <span>{{ label }}</span>
           </div>
         </div>
 
-        <section class="panel">
+        <section :key="`create-step-${step}`" class="xp-panel xp-create-panel" :data-step="step">
           <template v-if="step === 1">
-            <h2 class="panel-header">这次想一起决定什么？</h2>
-            <div class="form">
-              <div class="field">
-                <label for="create-title">协商名称</label>
-                <input id="create-title" v-model="form.title" maxlength="120" :placeholder="titlePlaceholder" />
+            <div class="xp-panel-head">
+              <div>
+                <span class="xp-kicker">01 / THE SHARED CONDITIONS</span>
+                <h2 class="xp-mt-12">这次想一起决定什么？</h2>
+                <p>公共条件只定下全组共同遵守的边界；个人底线会在加入后单独确认。</p>
               </div>
-              <div class="field-grid">
-                <div class="field">
+              <span class="xp-tag">FIRST CHAPTER</span>
+            </div>
+
+            <div class="xp-form">
+              <div class="xp-field">
+                <label for="create-title">协商名称</label>
+                <input id="create-title" v-model="form.title" class="xp-input" maxlength="120" :placeholder="titlePlaceholder" />
+              </div>
+              <div class="xp-form-grid">
+                <div class="xp-field">
                   <label for="create-name">发起者称呼</label>
-                  <input id="create-name" v-model="form.initiatorName" maxlength="32" placeholder="大家熟悉的称呼" />
+                  <input id="create-name" v-model="form.initiatorName" class="xp-input" maxlength="32" placeholder="大家熟悉的称呼" />
                 </div>
-                <div class="field">
+                <div class="xp-field">
                   <label for="create-members">小组成员人数</label>
-                  <input
-                    id="create-members"
-                    v-model.number="form.memberCount"
-                    type="number"
-                    :min="MIN_MEMBERS"
-                    :max="MAX_MEMBERS"
-                    step="1"
-                  />
-                  <span class="hint">3–15 人；低于 3 人或超过 15 人无法创建。</span>
+                  <input id="create-members" v-model.number="form.memberCount" class="xp-input" type="number" :min="MIN_MEMBERS" :max="MAX_MEMBERS" step="1" />
+                  <span class="xp-hint">3–15 人；低于 3 人或超过 15 人无法创建。</span>
                 </div>
-                <div class="field">
+                <div class="xp-field">
                   <label for="create-budget">总预算 / 元</label>
-                  <input id="create-budget" v-model="form.budget" type="number" min="1" max="100000" step="0.01" placeholder="按本次总花费填写" />
-                  <span class="hint">全组总预算，不是人均预算。</span>
+                  <input id="create-budget" v-model="form.budget" class="xp-input" type="number" min="1" max="100000" step="0.01" placeholder="按本次总花费填写" />
+                  <span class="xp-hint">全组总预算，不是人均预算。</span>
                 </div>
-                <div class="field">
+                <div class="xp-field">
                   <label for="create-count">目标选择数量</label>
-                  <input id="create-count" v-model.number="form.count" type="number" min="1" max="8" />
-                  <span class="hint">最终组合需要正好选中这么多项。</span>
+                  <input id="create-count" v-model.number="form.count" class="xp-input" type="number" min="1" max="8" />
+                  <span class="xp-hint">最终组合需要正好选中这么多项。</span>
                 </div>
-                <div class="field">
+                <div class="xp-field">
                   <label for="create-rounds">轮数上限</label>
-                  <input id="create-rounds" v-model.number="form.rounds" type="number" min="1" max="20" />
-                  <span class="hint">建议 4 轮。达到上限不等于全员同意。</span>
+                  <input id="create-rounds" v-model.number="form.rounds" class="xp-input" type="number" min="1" max="20" />
+                  <span class="xp-hint">建议 4 轮。达到上限不等于全员同意。</span>
                 </div>
               </div>
             </div>
           </template>
 
           <template v-else-if="step === 2">
-            <div class="between">
+            <div class="xp-panel-head">
               <div>
-                <h2>准备候选清单。</h2>
-                <p class="hint" style="margin-top: 6px">
-                  场景速填一键开始，或导入 CSV / TSV / JSON；价格按每项总费用填写，分类可自定义。
-                </p>
+                <span class="xp-kicker">02 / THE CANDIDATE INDEX</span>
+                <h2 class="xp-mt-12">准备候选清单。</h2>
+                <p>场景速填一键开始，或导入 CSV / TSV / JSON；价格按每项总费用填写，分类可自定义。</p>
               </div>
-              <span class="badge outline">{{ rows.length }} / 30 个</span>
+              <span class="xp-tag">{{ rows.length }} / 30</span>
             </div>
 
-            <div class="scenario-fill">
-              <div class="between">
-                <span class="small-label">场景速填 · 一个机制，多种场景</span>
-                <span class="badge amber">示例数据</span>
+            <div class="xp-plate">
+              <div class="xp-plate-head">
+                <span class="xp-label">SCENARIO PRESETS · 一个机制，多种场景</span>
+                <span class="xp-tag xp-tag--peach">示例数据</span>
               </div>
-              <div class="scenario-fill-actions mt8">
+              <div class="xp-plate-actions">
                 <button
                   v-for="preset in presets"
                   :key="preset.key"
                   type="button"
-                  class="btn soft"
+                  class="xp-btn"
                   @click="fillScenario(preset)"
                 >
                   {{ preset.emoji }} 填入{{ preset.label }}示例（{{ preset.rows.length }} 项）
@@ -723,203 +724,114 @@ async function copyLink() {
               </div>
             </div>
 
-            <div class="import-zone">
-              <label class="field">截图识别凭证（已有成员身份可留空）
-                <input v-model="ocrCredential" type="password" autocomplete="off" placeholder="组织者提供的识别凭证" />
-              </label>
-              <div class="import-actions">
-                <button type="button" class="btn primary" :disabled="importing" @click="fileInput?.click()">
-                  <AppIcon name="share" :size="16" />
-                  {{ importing ? "读取中…" : "选择 CSV / JSON 文件" }}
+            <div class="xp-plate xp-mt-16">
+              <div class="xp-field">
+                <label for="create-ocr">截图识别凭证（已有成员身份可留空）</label>
+                <input id="create-ocr" v-model="ocrCredential" class="xp-input" type="password" autocomplete="off" placeholder="组织者提供的识别凭证" />
+              </div>
+              <div class="xp-actions xp-mt-16">
+                <button type="button" class="xp-btn xp-btn--solid" :disabled="importing" @click="fileInput?.click()">
+                  <AppIcon name="share" :size="14" />{{ importing ? "读取中…" : "选择 CSV / JSON 文件" }}
                 </button>
-                <button type="button" class="btn soft" :disabled="ocrBusy" @click="ocrInput?.click()">
-                  <AppIcon name="camera" :size="16" />
-                  {{ ocrBusy ? "识别中…" : "菜单截图识别" }}
+                <button type="button" class="xp-btn" :disabled="ocrBusy" @click="ocrInput?.click()">
+                  <AppIcon name="camera" :size="14" />{{ ocrBusy ? "识别中…" : "菜单截图识别" }}
                 </button>
-                <button type="button" class="btn soft" @click="showPaste = !showPaste">
-                  <AppIcon name="copy" :size="16" />
-                  {{ showPaste ? "收起粘贴" : "粘贴菜单文本" }}
+                <button type="button" class="xp-btn" @click="showPaste = !showPaste">
+                  <AppIcon name="copy" :size="14" />{{ showPaste ? "收起粘贴" : "粘贴菜单文本" }}
                 </button>
-                <button type="button" class="btn ghost small" @click="downloadTemplate">
-                  <AppIcon name="arrow" :size="14" style="transform: rotate(90deg)" />
-                  下载空模板
+                <button type="button" class="xp-btn xp-btn--ghost" @click="downloadTemplate">
+                  <AppIcon name="arrow" :size="13" />下载空模板
                 </button>
-                <input
-                  ref="fileInput"
-                  class="file-input"
-                  type="file"
-                  accept=".csv,.tsv,.txt,.json,text/csv,application/json"
-                  @change="onFileChange"
-                />
-                <input
-                  ref="ocrInput"
-                  class="file-input"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  @change="onOcrChange"
-                />
+                <input ref="fileInput" class="xp-file-input" type="file" accept=".csv,.tsv,.txt,.json,text/csv,application/json" @change="onFileChange" />
+                <input ref="ocrInput" class="xp-file-input" type="file" accept="image/jpeg,image/png,image/webp" @change="onOcrChange" />
               </div>
 
-              <div v-if="showPaste" class="paste-zone">
-                <textarea
-                  v-model="importText"
-                  class="textarea"
-                  rows="6"
-                  placeholder="名称,价格,分类&#10;示例格式；从 Excel 复制后直接粘贴即可"
-                />
-                <div class="paste-actions">
-                  <span class="hint">支持逗号、Tab 或分号分隔，也支持 JSON 数组。</span>
-                  <button type="button" class="btn primary small" @click="importPasted">解析并导入</button>
+              <div v-if="showPaste" class="xp-mt-16">
+                <textarea v-model="importText" class="xp-textarea" rows="6" placeholder="名称,价格,分类&#10;示例格式；从 Excel 复制后直接粘贴即可"></textarea>
+                <div class="xp-between xp-mt-12 xp-wrap">
+                  <span class="xp-hint">支持逗号、Tab 或分号分隔，也支持 JSON 数组。</span>
+                  <button type="button" class="xp-btn xp-btn--solid" @click="importPasted">解析并导入</button>
                 </div>
               </div>
 
-              <p class="hint mt8">
-                聚餐场景可上传外卖/团购/店内菜单截图，由视觉模型识别成候选；
-                任意场景都支持 CSV / JSON / 粘贴文本。价格单位为元，也支持 cost_cents（分）。
-                属性列可选，格式如「辣=含;素食=未知」；未填写的属性一律按未知保留，不会当作不含。
+              <p class="xp-hint xp-mt-16">
+                聚餐场景可上传外卖/团购/店内菜单截图，由视觉模型识别成候选；任意场景都支持 CSV / JSON / 粘贴文本。
+                价格单位为元，也支持 cost_cents（分）。属性列可选，格式如「辣=含;素食=未知」；未填写的属性一律按未知保留。
               </p>
-              <p v-if="ocrModel" class="hint">识别模型：{{ ocrModel }}</p>
-              <div v-if="importError" class="error-box" role="alert">{{ importError }}</div>
-              <div v-if="importNotice" class="notice mt8">
-                <AppIcon name="check" :size="15" />
-                <span>{{ importNotice }}</span>
+              <p v-if="ocrModel" class="xp-hint">识别模型：{{ ocrModel }}</p>
+              <div v-if="importError" class="xp-error xp-mt-12" role="alert">{{ importError }}</div>
+              <div v-if="importNotice" class="xp-note xp-mt-12">
+                <AppIcon name="check" :size="14" /><span>{{ importNotice }}</span>
               </div>
             </div>
 
-            <div class="template-zone">
-              <div class="between">
-                <span class="small-label">候选模板 · 下次可直接载入</span>
-                <button
-                  v-if="templates.length"
-                  type="button"
-                  class="btn ghost small"
-                  @click="showTemplates = !showTemplates"
-                >
+            <div class="xp-plate xp-mt-16">
+              <div class="xp-plate-head">
+                <span class="xp-label">SAVED TEMPLATES · 下次可直接载入</span>
+                <button v-if="templates.length" type="button" class="xp-btn xp-btn--ghost" @click="showTemplates = !showTemplates">
                   {{ showTemplates ? "收起" : `我的模板（${templates.length}）` }}
                 </button>
               </div>
-              <div class="template-save">
-                <input
-                  v-model="templateName"
-                  maxlength="40"
-                  placeholder="模板名称，例如「聚餐 · 川菜馆」或「出游 · 近郊线」"
-                />
-                <button
-                  type="button"
-                  class="btn soft small"
-                  :disabled="!rows.length"
-                  @click="saveCurrentTemplate"
-                >
-                  保存当前候选
-                </button>
+              <div class="xp-template-save">
+                <input v-model="templateName" class="xp-input" maxlength="40" placeholder="模板名称，例如「聚餐 · 川菜馆」或「出游 · 近郊线」" />
+                <button type="button" class="xp-btn" :disabled="!rows.length" @click="saveCurrentTemplate">保存当前候选</button>
               </div>
-              <div v-if="showTemplates && templates.length" class="template-list">
-                <div v-for="template in templates" :key="template.id" class="template-item">
+              <div v-if="showTemplates && templates.length" class="xp-template-list">
+                <div v-for="template in templates" :key="template.id" class="xp-template-item">
                   <div>
                     <strong>{{ template.name }}</strong>
-                    <span class="hint"> · {{ template.rows.length }} 项</span>
+                    <span class="xp-hint"> · {{ template.rows.length }} 项</span>
                   </div>
-                  <div class="template-actions">
-                    <button type="button" class="btn ghost small" @click="loadTemplate(template)">
-                      载入
-                    </button>
-                    <button
-                      type="button"
-                      class="btn ghost small"
-                      :aria-label="`删除模板${template.name}`"
-                      @click="deleteTemplate(template)"
-                    >
-                      删除
-                    </button>
+                  <div class="xp-actions">
+                    <button type="button" class="xp-btn xp-btn--ghost" @click="loadTemplate(template)">载入</button>
+                    <button type="button" class="xp-btn xp-btn--ghost" :aria-label="`删除模板${template.name}`" @click="deleteTemplate(template)">删除</button>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div v-if="rows.length" class="editor-list mt24">
-              <div class="between">
-                <span class="small-label">已导入候选 · 可逐项修改</span>
-                <span class="small-label">本次协商要求 13–30 项</span>
+            <div v-if="rows.length" class="xp-editor xp-mt-24">
+              <div class="xp-between xp-wrap">
+                <span class="xp-label">CANDIDATE INDEX · 可逐项修改</span>
+                <span class="xp-label">本次协商要求 13–30 项</span>
               </div>
-              <div class="editor-head mt8">
+              <div class="xp-editor-head">
                 <span>候选名称</span><span>价格 / 元</span><span>分类</span><span></span>
               </div>
-              <div v-for="(row, index) in rows" :key="row.key" class="editor-item">
-                <div class="editor-row">
-                  <input v-model="row.name" maxlength="120" :aria-label="`第${index + 1}个候选名称`" />
-                  <input
-                    v-model="row.cost"
-                    type="number"
-                    min="0.01"
-                    step="0.01"
-                    :aria-label="`第${index + 1}个候选价格`"
-                  />
-                  <input
-                    v-model="row.category"
-                    list="category-options"
-                    maxlength="64"
-                    placeholder="可留空"
-                    :aria-label="`第${index + 1}个候选分类`"
-                  />
-                  <button
-                    type="button"
-                    class="btn ghost"
-                    :aria-label="`删除第${index + 1}个候选`"
-                    @click="removeRow(row.key)"
-                  >
-                    <AppIcon name="close" :size="15" />
+              <div v-for="(row, index) in rows" :key="row.key" class="xp-editor-item">
+                <div class="xp-editor-row">
+                  <input v-model="row.name" class="xp-input" maxlength="120" :aria-label="`第${index + 1}个候选名称`" />
+                  <input v-model="row.cost" class="xp-input" type="number" min="0.01" step="0.01" :aria-label="`第${index + 1}个候选价格`" />
+                  <input v-model="row.category" class="xp-input" list="category-options" maxlength="64" placeholder="可留空" :aria-label="`第${index + 1}个候选分类`" />
+                  <button type="button" class="xp-btn xp-btn--ghost xp-editor-remove" :aria-label="`删除第${index + 1}个候选`" @click="removeRow(row.key)">
+                    <AppIcon name="close" :size="14" />
                   </button>
                 </div>
-                <div class="attr-line">
-                  <button
-                    type="button"
-                    class="attr-toggle"
-                    :aria-label="`为${row.name || '该候选'}录入三态属性`"
-                    @click="toggleAttrEditor(row.key)"
-                  >
-                    <AppIcon name="plus" :size="11" />
-                    属性
+                <div class="xp-attr-row xp-editor-attr">
+                  <button type="button" class="xp-attr-toggle" :aria-label="`为${row.name || '该候选'}录入三态属性`" @click="toggleAttrEditor(row.key)">
+                    <AppIcon name="plus" :size="10" />属性
                   </button>
                   <span
                     v-for="(attr, attrIndex) in row.attributes"
                     :key="attr.key"
-                    class="attr-chip editable"
+                    class="xp-attr xp-attr--dark editable"
                     :class="attr.state"
                     title="点击切换：含 → 不含 → 未知"
                     @click="cycleAttribute(row, attrIndex)"
                   >
                     <b>{{ attr.key }}</b>
                     <i>{{ ATTR_STATE_LABEL[attr.state] }}</i>
-                    <button
-                      type="button"
-                      class="attr-x"
-                      :aria-label="`删除属性 ${attr.key}`"
-                      @click.stop="removeAttribute(row, attrIndex)"
-                    >
-                      ×
-                    </button>
+                    <button type="button" class="xp-attr-x" :aria-label="`删除属性 ${attr.key}`" @click.stop="removeAttribute(row, attrIndex)">×</button>
                   </span>
-                  <span v-if="!row.attributes.length" class="attr-unset">
-                    未标注 · 按未知处理
-                  </span>
+                  <span v-if="!row.attributes.length" class="xp-hint">未标注 · 按未知处理</span>
                 </div>
-                <div v-if="openAttrRow === row.key" class="attr-editor">
-                  <input
-                    v-model="attrKeyInput"
-                    maxlength="64"
-                    placeholder="属性名，例如 辣 / 素食 / 含花生"
-                    :aria-label="`为${row.name || '该候选'}填写属性名`"
-                    @keyup.enter="addAttribute(row)"
-                  />
-                  <select v-model="attrStateInput" :aria-label="`为${row.name || '该候选'}选择属性状态`">
-                    <option v-for="state in ATTR_STATES" :key="state" :value="state">
-                      {{ ATTR_OPTION_LABEL[state] }}
-                    </option>
+                <div v-if="openAttrRow === row.key" class="xp-attr-editor">
+                  <input v-model="attrKeyInput" class="xp-input" maxlength="64" placeholder="属性名，例如 辣 / 素食 / 含花生" :aria-label="`为${row.name || '该候选'}填写属性名`" @keyup.enter="addAttribute(row)" />
+                  <select v-model="attrStateInput" class="xp-select" :aria-label="`为${row.name || '该候选'}选择属性状态`">
+                    <option v-for="state in ATTR_STATES" :key="state" :value="state">{{ ATTR_OPTION_LABEL[state] }}</option>
                   </select>
-                  <button type="button" class="btn soft small" @click="addAttribute(row)">
-                    添加
-                  </button>
-                  <span class="hint">未标注不等于不含，会按未知保留，等待事实确认。</span>
+                  <button type="button" class="xp-btn" @click="addAttribute(row)">添加</button>
+                  <span class="xp-hint">未标注不等于不含，会按未知保留，等待事实确认。</span>
                 </div>
               </div>
               <datalist id="category-options">
@@ -927,94 +839,71 @@ async function copyLink() {
               </datalist>
             </div>
 
-            <div v-else class="empty-state">
-              <div class="empty-icon"><AppIcon name="ticket" :size="22" /></div>
+            <div v-else class="xp-empty">
+              <div class="xp-empty-icon"><AppIcon name="ticket" :size="22" /></div>
               <h3>还没有候选</h3>
               <p>用场景示例快速开始、导入清单，或手动添加。应用不会预置任何候选项。</p>
             </div>
 
-            <div v-if="overLimit" class="trim-zone">
-              <div class="between">
-                <strong>裁剪助手</strong>
-                <span class="badge amber">{{ rows.length }} 项 · 上限 {{ MAX_CANDIDATES }}</span>
+            <div v-if="overLimit" class="xp-plate xp-mt-16">
+              <div class="xp-between">
+                <strong class="xp-strong">裁剪助手</strong>
+                <span class="xp-tag xp-tag--peach">{{ rows.length }} 项 · 上限 {{ MAX_CANDIDATES }}</span>
               </div>
-              <p class="hint mt8">
-                导入的清单常常超过 30 项。选择保留策略，一次收敛到可协商的规模，之后仍可手动增删。
-              </p>
-              <div class="trim-categories">
-                <span v-for="[name, count] in categoryCounts" :key="name" class="trim-chip">
-                  {{ name }} {{ count }}
-                </span>
+              <p class="xp-hint xp-mt-8">导入的清单常常超过 30 项。选择保留策略，一次收敛到可协商的规模，之后仍可手动增删。</p>
+              <div class="xp-trim-chips">
+                <span v-for="[name, count] in categoryCounts" :key="name" class="xp-tag">{{ name }} {{ count }}</span>
               </div>
-              <div class="trim-actions">
-                <label class="trim-target">
-                  保留
-                  <input v-model.number="trimTarget" type="number" min="13" max="30" />
-                  项
-                </label>
-                <button type="button" class="btn soft small" @click="applyTrim('even')">
-                  按分类等比保留
-                </button>
-                <button type="button" class="btn soft small" @click="applyTrim('price')">
-                  按价格从低到高保留
-                </button>
+              <div class="xp-actions xp-mt-12">
+                <label class="xp-trim-target">保留 <input v-model.number="trimTarget" class="xp-input" type="number" min="13" max="30" /> 项</label>
+                <button type="button" class="xp-btn" @click="applyTrim('even')">按分类等比保留</button>
+                <button type="button" class="xp-btn" @click="applyTrim('price')">按价格从低到高保留</button>
               </div>
             </div>
 
-            <button type="button" class="btn soft mt8" :disabled="rows.length >= MAX_CANDIDATES" @click="addRow">
-              <AppIcon name="plus" :size="16" />
-              手动添加一行
+            <button type="button" class="xp-btn xp-btn--ghost xp-mt-16" :disabled="rows.length >= MAX_CANDIDATES" @click="addRow">
+              <AppIcon name="plus" :size="14" />手动添加一行
             </button>
           </template>
 
           <template v-else>
-            <h2 class="panel-header">再看一眼，就可以邀请大家了。</h2>
-            <div class="receipt-list">
-              <div class="receipt-item"><span>协商名称</span><strong>{{ form.title }}</strong></div>
-              <div class="receipt-item">
-                <span>发起者 / 小组成员人数</span>
-                <strong>{{ form.initiatorName }} / {{ form.memberCount }} 人</strong>
+            <div class="xp-panel-head">
+              <div>
+                <span class="xp-kicker">03 / THE INVITATION</span>
+                <h2 class="xp-mt-12">再看一眼，就可以邀请大家了。</h2>
+                <p>创建后先邀请成员独立确认底线。只有每个人明确接受同一版本，结果才会标记为全员同意。</p>
               </div>
-              <div class="receipt-item">
-                <span>预算 / 目标数量</span>
-                <strong>总计 ¥{{ form.budget }} / {{ form.count }} 项</strong>
-              </div>
-              <div class="receipt-item">
-                <span>候选数量 / 轮数上限</span><strong>{{ rows.length }} 个 / {{ form.rounds }} 轮</strong>
-              </div>
-              <div class="receipt-item">
-                <span>候选分类</span>
-                <strong>{{ categories.length ? categories.join("、") : "未分类" }}</strong>
-              </div>
-              <div class="receipt-item">
+              <span class="xp-tag xp-tag--mint">READY</span>
+            </div>
+            <div class="xp-review">
+              <div class="xp-review-row"><span>协商名称</span><strong>{{ form.title }}</strong></div>
+              <div class="xp-review-row"><span>发起者 / 小组成员人数</span><strong>{{ form.initiatorName }} / {{ form.memberCount }} 人</strong></div>
+              <div class="xp-review-row"><span>预算 / 目标数量</span><strong>总计 ¥{{ form.budget }} / {{ form.count }} 项</strong></div>
+              <div class="xp-review-row"><span>候选数量 / 轮数上限</span><strong>{{ rows.length }} 个 / {{ form.rounds }} 轮</strong></div>
+              <div class="xp-review-row"><span>候选分类</span><strong>{{ categories.length ? categories.join("、") : "未分类" }}</strong></div>
+              <div class="xp-review-row">
                 <span>属性标注</span>
                 <strong>
                   {{ attributeCoverage().marked }} / {{ attributeCoverage().total }} 个候选已标注
-                  <template v-if="attributeCoverage().marked < attributeCoverage().total">
-                    · 其余按未知
-                  </template>
+                  <template v-if="attributeCoverage().marked < attributeCoverage().total"> · 其余按未知</template>
                 </strong>
               </div>
             </div>
-            <div class="notice mt16">
-              <AppIcon name="shield" :size="15" />
-              <span>
-                创建后先邀请成员独立确认底线。只有每个人明确接受同一版本，结果才会标记为全员同意。
-              </span>
+            <div class="xp-note xp-mt-16">
+              <AppIcon name="shield" :size="14" />
+              <span>创建后先邀请成员独立确认底线。只有每个人明确接受同一版本，结果才会标记为全员同意。</span>
             </div>
           </template>
 
-          <div v-if="error" class="error-box" role="alert">{{ error }}</div>
+          <div v-if="error" class="xp-error xp-mt-16" role="alert">{{ error }}</div>
 
-          <div class="form-actions">
+          <div class="xp-form-actions">
             <p>本页不会公开成员的个人回答。</p>
-            <div class="actions">
-              <button type="button" class="btn soft" @click="back">
-                {{ step === 1 ? "取消" : "上一步" }}
-              </button>
-              <button type="button" class="btn primary" :disabled="submitting" @click="next">
+            <div class="xp-actions">
+              <button type="button" class="xp-btn xp-btn--ghost" @click="back">{{ step === 1 ? "取消" : "上一步" }}</button>
+              <button type="button" class="xp-btn xp-btn--solid" :disabled="submitting" @click="next">
                 {{ submitting ? "正在创建…" : step === 3 ? "创建并邀请" : "下一步" }}
-                <AppIcon name="arrow" :size="16" />
+                <AppIcon name="arrow" :size="15" />
               </button>
             </div>
           </div>

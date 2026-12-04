@@ -23,7 +23,7 @@ function makeMoon() {
   for (let i = 0; i < 1300; i++) {
     const x = rand() * size, y = rand() * size, r = 2 + rand() ** 3 * 110;
     const g = t.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, i % 3 ? "rgba(35,32,43,.16)" : "rgba(221,214,224,.17)");
+    g.addColorStop(0, i % 3 ? "rgba(246, 241, 232,.16)" : "rgba(221,214,224,.17)");
     g.addColorStop(1, "rgba(95,91,104,0)");
     t.fillStyle = g;
     t.fillRect(x - r, y - r, r * 2, r * 2);
@@ -31,8 +31,8 @@ function makeMoon() {
   for (let i = 0; i < 620; i++) {
     const x = rand() * size, y = rand() * size, r = 1.5 + rand() ** 4 * 37;
     const g = t.createRadialGradient(x - r * .1, y - r * .1, 0, x, y, r);
-    g.addColorStop(0, "rgba(40,37,48,.40)");
-    g.addColorStop(.67, "rgba(55,52,65,.30)");
+    g.addColorStop(0, "rgba(232, 224, 212,.40)");
+    g.addColorStop(.67, "rgba(201, 184, 164,.30)");
     g.addColorStop(.82, "rgba(215,208,220,.32)");
     g.addColorStop(1, "rgba(143,138,155,0)");
     t.fillStyle = g;
@@ -123,14 +123,14 @@ export function createOrbitScene(canvas: HTMLCanvasElement) {
   function draw(progress: number, mouseX: number, mouseY: number, time: number) {
     if (!ctx) return;
     ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = "#08090f";
+    ctx.fillStyle = "#f6f1e8";
     ctx.fillRect(0, 0, width, height);
     const lift = smooth(0, .87, progress);
     const galaxyIn = smooth(.35, 1, progress);
     const glow = ctx.createRadialGradient(width * .62, height * .63, 0, width * .62, height * .63, width * .7);
     glow.addColorStop(0, `rgba(80,56,109,${.13 + galaxyIn * .16})`);
-    glow.addColorStop(.5, "rgba(27,25,47,.10)");
-    glow.addColorStop(1, "rgba(8,9,15,0)");
+    glow.addColorStop(.5, "rgba(214, 200, 182,.10)");
+    glow.addColorStop(1, "rgba(246, 241, 232, 0)");
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, width, height);
     for (const star of stars) {
@@ -166,8 +166,8 @@ export function createOrbitScene(canvas: HTMLCanvasElement) {
     ctx.fillRect(moonX - radius * 1.13, moonY - radius * 1.13, radius * 2.26, radius * 2.26);
     ctx.drawImage(moon, moonX - radius, moonY - radius, radius * 2, radius * 2);
     const vignette = ctx.createRadialGradient(width * .5, height * .4, height * .1, width * .5, height * .5, width * .8);
-    vignette.addColorStop(0, "rgba(8,9,15,0)");
-    vignette.addColorStop(1, "rgba(4,5,10,.55)");
+    vignette.addColorStop(0, "rgba(246, 241, 232, 0)");
+    vignette.addColorStop(1, "rgba(246, 241, 232,.55)");
     ctx.fillStyle = vignette;
     ctx.fillRect(0, 0, width, height);
   }

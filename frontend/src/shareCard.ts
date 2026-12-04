@@ -69,13 +69,13 @@ export async function renderShareCard(data: ShareCardData): Promise<Blob> {
 
   ctx.fillStyle = "#245E50";
   ctx.fillRect(0, 0, WIDTH, 168);
-  ctx.fillStyle = "rgba(255,255,255,0.92)";
+  ctx.fillStyle = "rgba(33, 28, 23, 0.92)";
   ctx.font = `600 20px ${FONT}`;
   ctx.fillText("和议 HEYI", PADDING, 62);
-  ctx.fillStyle = "rgba(255,255,255,0.62)";
+  ctx.fillStyle = "rgba(33, 28, 23, 0.62)";
   ctx.font = `14px ${FONT}`;
   ctx.fillText("听见每一种偏好，让相聚刚刚好", PADDING, 92);
-  ctx.fillStyle = "rgba(255,255,255,0.16)";
+  ctx.fillStyle = "rgba(33, 28, 23, 0.16)";
   ctx.fillRect(PADDING, 116, WIDTH - PADDING * 2, 1);
   ctx.fillStyle = "#FFFFFF";
   ctx.font = `700 30px ${FONT}`;

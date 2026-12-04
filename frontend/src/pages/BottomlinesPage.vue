@@ -4,6 +4,8 @@ import { useRoute, useRouter } from "vue-router";
 import { showToast } from "vant";
 import AppIcon from "../components/AppIcon.vue";
 import AttributeChips from "../components/AttributeChips.vue";
+import XpPageState from "../components/XpPageState.vue";
+import XpPrivateBadge from "../components/XpPrivateBadge.vue";
 import { api, errorMessage } from "../api";
 import { yuan } from "../format";
 import { useNegotiationState } from "../useNegotiationState";
@@ -297,241 +299,249 @@ onMounted(refresh);
 </script>
 
 <template>
-  <div class="action-page">
-    <div v-if="loading" class="panel empty-state"><p>正在读取你的底线…</p></div>
+  <XpPageState v-if="loading" state="loading" description="正在读取你的底线…" />
 
-    <div v-else-if="!token" class="panel empty-state">
-      <div class="empty-icon"><AppIcon name="lock" :size="22" /></div>
-      <h3>需要你的独立参与入口</h3>
-      <p>请使用发起者发给你的邀请链接加入本次协商，再确认底线。</p>
-      <router-link to="/" class="btn soft mt16">返回首页</router-link>
+  <XpPageState
+    v-else-if="!token"
+    state="unauth"
+    description="请使用发起者发给你的邀请链接加入本次协商，再确认底线。"
+    action-label="返回首页"
+    action-to="/"
+  />
+
+  <XpPageState
+    v-else-if="error && !me"
+    state="error"
+    :description="error"
+    @retry="refresh"
+  />
+
+  <div v-else-if="me && pub" class="xp-page xp-bottomlines">
+    <div class="xp-head">
+      <XpPrivateBadge text="只有你和应用可见" />
+      <h1 class="xp-title xp-mt-16">先说清楚，<em>你的底线</em>。</h1>
+      <p class="xp-lede xp-mt-16">请区分「大家都需要避开」和「我不参与即可」，应用会按你确认的范围处理。</p>
     </div>
 
-    <div v-else-if="error && !me" class="panel empty-state">
-      <div class="empty-icon"><AppIcon name="warning" :size="22" /></div>
-      <h3>暂时无法读取</h3>
-      <p>{{ error }}</p>
-      <button type="button" class="btn soft mt16" @click="refresh">重试</button>
-    </div>
-
-    <template v-else-if="me && pub">
-      <div class="page-intro">
-        <span class="private-label"><AppIcon name="lock" :size="14" /> 只有你和应用可见</span>
-        <h1>先说清楚，你的底线。</h1>
-        <p>请区分「大家都需要避开」和「我不参与即可」，应用会按你确认的范围处理。</p>
+    <section class="xp-nl">
+      <div class="xp-between xp-wrap">
+        <div>
+          <span class="xp-kicker">OPTIONAL / NATURAL LANGUAGE</span>
+          <h2 class="xp-mt-8">用一句话描述你的底线</h2>
+        </div>
+        <span class="xp-tag">只出提议 · 不落库</span>
+      </div>
+      <textarea
+        id="nl-bottomline"
+        v-model="nlText"
+        class="xp-textarea xp-mt-16"
+        rows="3"
+        maxlength="2000"
+        placeholder="例如：有几道菜我不想吃，另外至少来一道主食。"
+      />
+      <div class="xp-nl-actions">
+        <button type="button" class="xp-btn" :disabled="parsing" @click="parseBottomline">
+          {{ parsing ? "解析中…" : "解析为提议" }}
+        </button>
+        <span class="xp-hint">
+          解析只产生提议，不会写入约束；必须由你逐条确认后才提交。失败时直接使用下方手工表单。
+        </span>
       </div>
 
-      <section class="panel">
-        <div class="nl-parse">
-          <label class="nl-label" for="nl-bottomline">用一句话描述你的底线（可选）</label>
-          <textarea
-            id="nl-bottomline"
-            v-model="nlText"
-            rows="3"
-            maxlength="2000"
-            placeholder="例如：有几道菜我不想吃，另外至少来一道主食。"
-          ></textarea>
-          <div class="nl-actions">
-            <button type="button" class="btn soft small" :disabled="parsing" @click="parseBottomline">
-              {{ parsing ? "解析中…" : "解析为提议" }}
-            </button>
-            <span class="hint">
-              解析只产生提议，不会写入约束；必须由你逐条确认后才提交。失败时直接使用下方手工表单。
-            </span>
-          </div>
-        </div>
-
-        <div v-if="parseFallback" class="notice amber mt12">
-          <AppIcon name="warning" :size="15" />
+      <div v-if="parseFallback" class="xp-note xp-note--warn xp-mt-16">
+        <AppIcon name="warning" :size="15" />
+        <span>
+          AI 解析未完成（{{ degradedText }}），已回退到结构化表单，请直接手工勾选。
+          这不是解析成功，也不会替你写入任何底线。
+        </span>
+      </div>
+      <div v-else-if="parseResult && parseResult.proposals.length" class="xp-nl-proposals">
+        <p class="xp-hint">请逐条确认要采用的提议；未勾选的不会填入表单，填入后仍需你提交确认。</p>
+        <label
+          v-for="(proposal, index) in parseResult.proposals"
+          :key="`${proposal.kind}-${index}`"
+          class="xp-proposal"
+        >
+          <input v-model="selectedProposals[index]" type="checkbox" />
           <span>
-            AI 解析未完成（{{ degradedText }}），已回退到结构化表单，请直接手工勾选。
-            这不是解析成功，也不会替你写入任何底线。
+            <b>{{ KIND_LABEL[proposal.kind] }}</b>
+            {{ proposal.display_text }}
+            <small v-if="proposalNames(proposal)"> · {{ proposalNames(proposal) }}</small>
           </span>
-        </div>
-
-        <div v-else-if="parseResult && parseResult.proposals.length" class="nl-proposals mt12">
-          <p class="hint">请逐条确认要采用的提议；未勾选的不会填入表单，填入后仍需你提交确认。</p>
-          <label
-            v-for="(proposal, index) in parseResult.proposals"
-            :key="`${proposal.kind}-${index}`"
-            class="nl-proposal"
-          >
-            <input v-model="selectedProposals[index]" type="checkbox" />
-            <span>
-              <b>{{ KIND_LABEL[proposal.kind] }}</b>
-              {{ proposal.display_text }}
-              <small v-if="proposalNames(proposal)"> · {{ proposalNames(proposal) }}</small>
-            </span>
-          </label>
-          <div class="nl-apply">
-            <button type="button" class="btn primary small" :disabled="applied" @click="applyProposals">
-              {{ applied ? "已填入表单" : "采用勾选的提议" }}
-            </button>
-            <span v-if="parseResult.model" class="hint">解析模型：{{ parseResult.model }}</span>
-          </div>
-          <p v-if="applyNotice" class="hint">{{ applyNotice }}</p>
-        </div>
-
-        <div class="between panel-header mt16">
-          <h2>01 · 整组必须避开</h2>
-          <span class="badge outline">{{ exclude.length }} 项</span>
-        </div>
-        <p class="hint">这些候选不能出现在最终组合中。只勾选你明确需要全组遵守的底线。</p>
-        <div class="choice-grid mt16">
-          <label
-            v-for="candidate in pub.candidates"
-            :key="candidate.candidate_id"
-            class="choice"
-            :class="{ selected: exclude.includes(candidate.candidate_id) }"
-          >
-            <input
-              type="checkbox"
-              :checked="exclude.includes(candidate.candidate_id)"
-              @change="toggle('exclude', candidate.candidate_id)"
-            />
-            <span>
-              {{ candidate.name }}
-              <small>¥{{ yuan(candidate.cost_cents) }} · {{ candidate.category }}</small>
-              <AttributeChips :attributes="candidate.attributes" compact :max="3" />
-            </span>
-          </label>
-        </div>
-
-        <div class="divider" />
-
-        <div class="between panel-header">
-          <h2>02 · 只要我不参与即可</h2>
-          <span class="badge outline">{{ optOut.length }} 项</span>
-        </div>
-        <p class="hint">其他人仍可选择这些候选；只有你个人不参与。</p>
-        <div class="choice-grid mt16">
-          <label
-            v-for="candidate in pub.candidates"
-            :key="candidate.candidate_id"
-            class="choice"
-            :class="{ selected: optOut.includes(candidate.candidate_id) }"
-          >
-            <input
-              type="checkbox"
-              :checked="optOut.includes(candidate.candidate_id)"
-              @change="toggle('optOut', candidate.candidate_id)"
-            />
-            <span>
-              {{ candidate.name }}
-              <small>¥{{ yuan(candidate.cost_cents) }} · {{ candidate.category }}</small>
-              <AttributeChips :attributes="candidate.attributes" compact :max="3" />
-            </span>
-          </label>
-        </div>
-
-        <div v-if="conflict.length" class="error-box" role="alert">
-          {{ conflict.map(candidateName).join("、") }} 同时出现在两组中，请只保留一种作用范围。
-        </div>
-
-        <div class="divider" />
-
-        <div class="between panel-header">
-          <h2>03 · 替代要求（可选）</h2>
-        </div>
-        <label class="accept-line">
-          <input v-model="wantAlternative" type="checkbox" @change="noExtra = false" />
-          <span>组合中至少要有若干项满足我的替代要求</span>
         </label>
-        <div v-if="wantAlternative" class="field-grid mt16">
-          <div class="field">
-            <label for="alt-category">要求类别（可选）</label>
-            <select id="alt-category" v-model="altCategory">
-              <option value="">不限类别</option>
-              <option v-for="category in categories" :key="category" :value="category">
-                {{ category }}
-              </option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="alt-count">至少几项</label>
-            <input id="alt-count" v-model.number="altCount" type="number" min="1" max="30" />
-            <span class="hint">例如「至少 1 项素菜」「至少 2 项户外」，只在满足条件时生效。</span>
-          </div>
+        <div class="xp-actions">
+          <button type="button" class="xp-btn xp-btn--solid xp-btn--small" :disabled="applied" @click="applyProposals">
+            {{ applied ? "已填入表单" : "采用勾选的提议" }}
+          </button>
+          <span v-if="parseResult.model" class="xp-hint">解析模型：{{ parseResult.model }}</span>
         </div>
+        <p v-if="applyNotice" class="xp-hint">{{ applyNotice }}</p>
+      </div>
+    </section>
 
-        <div v-if="wantAlternative" class="alt-attrs mt16">
-          <div class="between">
-            <span class="small-label">属性条件（可选，可与类别组合）</span>
-            <button type="button" class="attr-toggle" @click="addAltAttribute">
-              <AppIcon name="plus" :size="11" />
-              添加属性条件
-            </button>
-          </div>
-          <datalist id="alt-attribute-options">
-            <option v-for="key in attributeKeys" :key="key" :value="key" />
-          </datalist>
-          <div v-for="(cond, index) in altAttributes" :key="index" class="attr-cond-row">
+    <section class="xp-panel xp-mt-24">
+      <div class="xp-subhead">
+        <h2>01 · 整组必须避开</h2>
+        <span class="xp-tag">{{ exclude.length }} 项</span>
+      </div>
+      <p class="xp-hint">这些候选不能出现在最终组合中。只勾选你明确需要全组遵守的底线。</p>
+      <div class="xp-choice-grid xp-mt-16">
+        <label
+          v-for="candidate in pub.candidates"
+          :key="candidate.candidate_id"
+          class="xp-choice"
+          :class="{ selected: exclude.includes(candidate.candidate_id) }"
+        >
+          <input
+            type="checkbox"
+            :checked="exclude.includes(candidate.candidate_id)"
+            @change="toggle('exclude', candidate.candidate_id)"
+          />
+          <span>
+            {{ candidate.name }}
+            <small>¥{{ yuan(candidate.cost_cents) }} · {{ candidate.category }}</small>
+            <AttributeChips :attributes="candidate.attributes" compact :max="3" dark />
+          </span>
+        </label>
+      </div>
+
+      <div class="xp-divider" />
+
+      <div class="xp-subhead" style="margin-top: 0">
+        <h2>02 · 只要我不参与即可</h2>
+        <span class="xp-tag">{{ optOut.length }} 项</span>
+      </div>
+      <p class="xp-hint">其他人仍可选择这些候选；只有你个人不参与。</p>
+      <div class="xp-choice-grid xp-mt-16">
+        <label
+          v-for="candidate in pub.candidates"
+          :key="candidate.candidate_id"
+          class="xp-choice"
+          :class="{ selected: optOut.includes(candidate.candidate_id) }"
+        >
+          <input
+            type="checkbox"
+            :checked="optOut.includes(candidate.candidate_id)"
+            @change="toggle('optOut', candidate.candidate_id)"
+          />
+          <span>
+            {{ candidate.name }}
+            <small>¥{{ yuan(candidate.cost_cents) }} · {{ candidate.category }}</small>
+            <AttributeChips :attributes="candidate.attributes" compact :max="3" dark />
+          </span>
+        </label>
+      </div>
+
+      <div v-if="conflict.length" class="xp-error xp-mt-16" role="alert">
+        {{ conflict.map(candidateName).join("、") }} 同时出现在两组中，请只保留一种作用范围。
+      </div>
+
+      <div class="xp-divider" />
+
+      <div class="xp-subhead" style="margin-top: 0">
+        <h2>03 · 替代要求（可选）</h2>
+      </div>
+      <label class="xp-check">
+        <input v-model="wantAlternative" type="checkbox" @change="noExtra = false" />
+        <span>组合中至少要有若干项满足我的替代要求</span>
+      </label>
+      <div v-if="wantAlternative" class="xp-form-grid xp-mt-16">
+        <div class="xp-field">
+          <label for="alt-category">要求类别（可选）</label>
+          <select id="alt-category" v-model="altCategory" class="xp-select">
+            <option value="">不限类别</option>
+            <option v-for="category in categories" :key="category" :value="category">
+              {{ category }}
+            </option>
+          </select>
+        </div>
+        <div class="xp-field">
+          <label for="alt-count">至少几项</label>
+          <input id="alt-count" v-model.number="altCount" type="number" min="1" max="30" class="xp-input" />
+          <span class="xp-hint">例如「至少 1 项素菜」「至少 2 项户外」，只在满足条件时生效。</span>
+        </div>
+      </div>
+
+      <div v-if="wantAlternative" class="xp-mt-16">
+        <div class="xp-between">
+          <span class="xp-label">属性条件（可选，可与类别组合）</span>
+          <button type="button" class="xp-attr-toggle" @click="addAltAttribute">
+            <AppIcon name="plus" :size="11" />
+            添加属性条件
+          </button>
+        </div>
+        <datalist id="alt-attribute-options">
+          <option v-for="key in attributeKeys" :key="key" :value="key" />
+        </datalist>
+        <div class="xp-alt-rows">
+          <div v-for="(cond, index) in altAttributes" :key="index" class="xp-alt-row">
             <input
               v-model="cond.key"
+              class="xp-input"
               list="alt-attribute-options"
               maxlength="64"
               placeholder="属性名，例如 辣 / 素食"
               :aria-label="`第 ${index + 1} 条属性条件名`"
             />
-            <select v-model="cond.state" :aria-label="`第 ${index + 1} 条属性条件状态`">
+            <select v-model="cond.state" class="xp-select" :aria-label="`第 ${index + 1} 条属性条件状态`">
               <option value="present">已知含</option>
               <option value="absent">已知不含</option>
               <option value="unknown">未知</option>
             </select>
             <button
               type="button"
-              class="btn ghost small"
+              class="xp-btn xp-btn--ghost xp-btn--small"
               :aria-label="`删除第 ${index + 1} 条属性条件`"
               @click="removeAltAttribute(index)"
             >
               <AppIcon name="close" :size="13" />
             </button>
           </div>
-          <p v-if="!altAttributes.length" class="hint">
-            未添加属性条件时，只按类别判定；属性未知的候选不会被当作满足。
-          </p>
-          <p v-else-if="altHasUnknown" class="hint">
-            标为「未知」的条件不会提交为约束。候选属性未知时，系统会自动生成「待确认」项，
-            等发起者补充属性事实后再判定，未知不会被算作满足或折算成不含。
-          </p>
-          <p v-if="Object.keys(legacyAttributes).length" class="hint">
-            另有一条历史属性条件无法在本界面编辑（{{ Object.keys(legacyAttributes).join("、") }}），
-            保存时会原样保留。
-          </p>
         </div>
+        <p v-if="!altAttributes.length" class="xp-hint">
+          未添加属性条件时，只按类别判定；属性未知的候选不会被当作满足。
+        </p>
+        <p v-else-if="altHasUnknown" class="xp-hint">
+          标为「未知」的条件不会提交为约束。候选属性未知时，系统会自动生成「待确认」项，
+          等发起者补充属性事实后再判定，未知不会被算作满足或折算成不含。
+        </p>
+        <p v-if="Object.keys(legacyAttributes).length" class="xp-hint">
+          另有一条历史属性条件无法在本界面编辑（{{ Object.keys(legacyAttributes).join("、") }}），
+          保存时会原样保留。
+        </p>
+      </div>
 
-        <div class="notice mt24">
-          <AppIcon name="shield" :size="15" />
-          <span>
-            这里只确认你自己的条件。发起者可以调整公共预算，但不能替你放宽个人底线；
-            公共页面不会展示是谁提出了某条私人限制。
-          </span>
+      <div class="xp-note xp-mt-24">
+        <AppIcon name="shield" :size="15" />
+        <span>
+          这里只确认你自己的条件。发起者可以调整公共预算，但不能替你放宽个人底线；
+          公共页面不会展示是谁提出了某条私人限制。
+        </span>
+      </div>
+
+      <div class="xp-mt-24">
+        <label class="xp-check">
+          <input v-model="noExtra" type="checkbox" @change="noExtra && selectNoExtra()" />
+          <span>我没有任何额外底线，可以按公共条件参与。</span>
+        </label>
+        <p class="xp-hint">
+          当前状态：{{ me.bottomline_status === "pending" ? "尚未确认" : me.bottomline_status === "no_extra" ? "已声明无额外底线" : "已声明底线" }}
+          · 偏好版本 v{{ me.preference_version }}
+        </p>
+      </div>
+
+      <div v-if="error" class="xp-error xp-mt-16" role="alert">{{ error }}</div>
+
+      <div class="xp-form-actions">
+        <p>确认后会重新检查可行性，并清除旧版本的结果确认。</p>
+        <div class="xp-actions">
+          <router-link :to="`/n/${id}`" class="xp-btn">返回看板</router-link>
+          <button type="button" class="xp-btn xp-btn--solid" :disabled="submitting" @click="submit">
+            {{ submitting ? "正在确认…" : "确认我的底线" }}
+            <AppIcon name="check" :size="16" />
+          </button>
         </div>
-
-        <div class="mt24">
-          <label class="accept-line">
-            <input v-model="noExtra" type="checkbox" @change="noExtra && selectNoExtra()" />
-            <span>我没有任何额外底线，可以按公共条件参与。</span>
-          </label>
-          <p class="hint">
-            当前状态：{{ me.bottomline_status === "pending" ? "尚未确认" : me.bottomline_status === "no_extra" ? "已声明无额外底线" : "已声明底线" }}
-            · 偏好版本 v{{ me.preference_version }}
-          </p>
-        </div>
-
-        <div v-if="error" class="error-box" role="alert">{{ error }}</div>
-
-        <div class="form-actions">
-          <p>确认后会重新检查可行性，并清除旧版本的结果确认。</p>
-          <div class="actions">
-            <router-link :to="`/n/${id}`" class="btn soft">返回看板</router-link>
-            <button type="button" class="btn primary" :disabled="submitting" @click="submit">
-              {{ submitting ? "正在确认…" : "确认我的底线" }}
-              <AppIcon name="check" :size="16" />
-            </button>
-          </div>
-        </div>
-      </section>
-    </template>
+      </div>
+    </section>
   </div>
 </template>

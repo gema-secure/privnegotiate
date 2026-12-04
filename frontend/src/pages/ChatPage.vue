@@ -237,198 +237,156 @@ onMounted(() => {
 </script>
 
 <template>
-  <div v-if="loading" class="stage-page loading-state"><p>正在进入对话…</p></div>
-
-  <div v-else-if="error && !pub" class="stage-page error-state">
-    <div class="empty-icon"><AppIcon name="warning" :size="22" /></div>
-    <h3>暂时无法进入对话</h3>
-    <p>{{ error }}</p>
-    <button type="button" class="btn soft mt16" @click="refresh">重试</button>
+  <div v-if="loading" class="xp-page xp-chat-state">
+    <span class="xp-kicker">ENTERING THE ROOM</span>
+    <p class="xp-lede xp-mt-16">正在进入对话…</p>
   </div>
 
-  <div v-else-if="pub" class="chat-shell">
-    <div class="chat-top">
-      <div class="chat-yi-avatar">议</div>
-      <div>
-        <div class="t">小议 · {{ pub.title }}</div>
-        <div class="s">
-          <span v-if="liveStatus" class="dot-live"></span>
+  <div v-else-if="error && !pub" class="xp-page xp-chat-state">
+    <div class="xp-empty-icon"><AppIcon name="warning" :size="22" /></div>
+    <h3>暂时无法进入对话</h3>
+    <p class="xp-hint">{{ error }}</p>
+    <button type="button" class="xp-btn xp-mt-16" @click="refresh">重试</button>
+  </div>
+
+  <div v-else-if="pub" class="xp-chat">
+    <header class="xp-chat-head">
+      <div class="xp-chat-mark">议</div>
+      <div class="xp-chat-id">
+        <span class="xp-kicker">PRIVATE ROOM</span>
+        <h1>小议 · {{ pub.title }}</h1>
+        <div class="xp-chat-status">
+          <span v-if="liveStatus" class="xp-live" />
           {{ statusLabel(pub.status) }} · 第 {{ pub.round_no }}/{{ pub.conditions.round_limit }} 轮
         </div>
       </div>
-      <router-link :to="`/n/${id}/board`" class="more" aria-label="查看完整看板">
-        <AppIcon name="board" :size="18" />
+      <router-link :to="`/n/${id}/board`" class="xp-chat-board">
+        完整看板 <span>↗</span>
       </router-link>
-    </div>
+    </header>
 
-    <div ref="threadEl" class="chat-thread" aria-live="polite" @scroll.passive="onThreadScroll">
-      <span class="chat-day">私 密 协 商 · 只 有 你 和 小 议 可 见</span>
+    <div ref="threadEl" class="xp-thread" aria-live="polite" @scroll.passive="onThreadScroll">
+      <div class="xp-thread-rule">
+        <span>PRIVATE CONVERSATION</span>
+        <span>只有你和小议可见</span>
+      </div>
 
-      <button
-        v-if="hiddenCount > 0"
-        type="button"
-        class="chat-older"
-        @click="visibleCount += WINDOW_SIZE"
-      >
+      <button v-if="hiddenCount > 0" type="button" class="xp-thread-more" @click="visibleCount += WINDOW_SIZE">
         展开更早的 {{ hiddenCount }} 条
       </button>
 
-      <MessageBubble
-        v-for="message in visibleMessages"
-        :key="message.id"
-        :message="message"
-      />
+      <MessageBubble v-for="message in visibleMessages" :key="message.id" :message="message" />
     </div>
 
-    <button
-      v-if="unseenCount > 0 && !nearBottom"
-      type="button"
-      class="chat-unseen"
-      @click="scrollToBottom"
-    >
-      <AppIcon name="arrow" :size="14" style="transform: rotate(90deg)" />
+    <button v-if="unseenCount > 0 && !nearBottom" type="button" class="xp-unseen" @click="scrollToBottom">
+      <AppIcon name="arrow" :size="13" style="transform: rotate(90deg)" />
       {{ unseenCount }} 条新消息
     </button>
 
     <router-link
       v-if="invited && me && me.pending_attribute_checks.length"
       :to="`/n/${id}/board`"
-      class="chat-attr-alert"
+      class="xp-attr-alert"
     >
-      <AppIcon name="warning" :size="14" />
-      <span class="ca-text">
+      <AppIcon name="warning" :size="13" />
+      <span>
         <b>{{ me.pending_attribute_checks.length }} 项属性待确认</b>
-        <span>替代要求里有候选的属性未知，未知不会被算作满足；看板中有逐项说明。</span>
+        替代要求里有候选的属性未知，未知不会被算作满足；看板中有逐项说明。
       </span>
-      <AppIcon name="chevron" :size="12" />
+      <span>↗</span>
     </router-link>
 
-    <div class="chat-dock">
-      <!-- 未加入 -->
+    <div class="xp-dock">
       <template v-if="!invited">
-        <div class="dock-q"><AppIcon name="lock" :size="13" /> 公共进度仅成员可见</div>
-        <div class="chat-chips">
-          <router-link to="/#join" class="chat-chip">使用邀请链接加入</router-link>
+        <div class="xp-dock-q"><AppIcon name="lock" :size="13" /> 公共进度仅成员可见</div>
+        <div class="xp-chips">
+          <router-link to="/#join" class="xp-chip">使用邀请链接加入</router-link>
         </div>
-        <div class="chat-dock-hint">加入后小议会私下向你提问，成员之间互相看不到回答。</div>
+        <p class="xp-dock-hint">加入后小议会私下向你提问，成员之间互相看不到回答。</p>
       </template>
 
-      <!-- 底线 -->
       <template v-else-if="needBottomline">
-        <div class="dock-q"><AppIcon name="shield" :size="13" /> 小议需要先和你确认底线</div>
-        <div class="chat-chips">
-          <router-link :to="`/n/${id}/me/bottomlines`" class="chat-chip">去确认我的底线</router-link>
+        <div class="xp-dock-q"><AppIcon name="shield" :size="13" /> 小议需要先和你确认底线</div>
+        <div class="xp-chips">
+          <router-link :to="`/n/${id}/me/bottomlines`" class="xp-chip">去确认我的底线</router-link>
         </div>
       </template>
 
-      <!-- 作答：多选 -->
       <template v-else-if="needAnswer && answerStep === 'multi'">
-        <div class="dock-q">
-          <span class="chat-step-tag">第 1 步 · 多选</span>
+        <div class="xp-dock-q">
+          <span class="xp-step-tag">第 1 步 · 多选</span>
           哪些你能接受？已选 {{ picked.length }} 项
         </div>
-        <div class="chat-chips">
+        <div class="xp-chips">
           <button
             v-for="item in batchItems"
             :key="item.candidate_id"
             type="button"
-            class="chat-chip"
+            class="xp-chip"
             :class="{ on: picked.includes(item.candidate_id) }"
             @click="togglePick(item.candidate_id)"
           >
-            {{ item.name }} <span class="p">¥{{ yuan(item.cost_cents) }}</span>
+            {{ item.name }} <span>¥{{ yuan(item.cost_cents) }}</span>
           </button>
         </div>
-        <div class="chat-dock-actions">
-          <button
-            type="button"
-            class="chat-chip"
-            :disabled="busy"
-            @click="chooseSkip('none')"
-          >这些都不接受</button>
-          <button
-            type="button"
-            class="chat-chip"
-            :disabled="busy"
-            @click="chooseSkip('skip')"
-          >本轮跳过</button>
-          <span class="spacer"></span>
-          <button
-            type="button"
-            class="btn primary"
-            :disabled="busy || picked.length === 0"
-            @click="answerStep = 'top'"
-          >
-            下一步
-            <AppIcon name="arrow" :size="15" />
+        <div class="xp-dock-actions">
+          <button type="button" class="xp-chip" :disabled="busy" @click="chooseSkip('none')">这些都不接受</button>
+          <button type="button" class="xp-chip" :disabled="busy" @click="chooseSkip('skip')">本轮跳过</button>
+          <span class="spacer" />
+          <button type="button" class="xp-btn xp-btn--solid" :disabled="busy || picked.length === 0" @click="answerStep = 'top'">
+            下一步 <AppIcon name="arrow" :size="14" />
           </button>
         </div>
       </template>
 
-      <!-- 作答：最想要 -->
       <template v-else-if="needAnswer && answerStep === 'top'">
-        <div class="dock-q">
-          <span class="chat-step-tag">第 2 步 · 单选</span>
+        <div class="xp-dock-q">
+          <span class="xp-step-tag">第 2 步 · 单选</span>
           这些里最想要哪个？
         </div>
-        <div class="chat-chips">
+        <div class="xp-chips">
           <button
             v-for="candidateId in picked"
             :key="candidateId"
             type="button"
-            class="chat-chip"
+            class="xp-chip"
             :class="{ 'star-on': topPick === candidateId }"
             @click="topPick = candidateId"
           >
             ★ {{ batchItems.find((item) => item.candidate_id === candidateId)?.name }}
           </button>
         </div>
-        <div class="chat-dock-actions">
-          <button type="button" class="chat-chip" @click="answerStep = 'multi'">返回修改</button>
-          <span class="spacer"></span>
-          <button
-            type="button"
-            class="btn primary"
-            :disabled="busy || !topPick"
-            @click="submitAnswer('explicit')"
-          >
-            {{ busy ? "发送中…" : "发送给小议" }}
-            <AppIcon name="arrow" :size="15" />
+        <div class="xp-dock-actions">
+          <button type="button" class="xp-chip" @click="answerStep = 'multi'">返回修改</button>
+          <span class="spacer" />
+          <button type="button" class="xp-btn xp-btn--solid" :disabled="busy || !topPick" @click="submitAnswer('explicit')">
+            {{ busy ? "发送中…" : "发送给小议" }} <AppIcon name="arrow" :size="14" />
           </button>
         </div>
       </template>
 
-      <!-- 确认 -->
       <template v-else-if="needConfirm">
-        <div class="dock-q"><AppIcon name="shield" :size="13" /> 小议需要你的明确态度</div>
-        <div class="chat-chips">
-          <button type="button" class="chat-chip star-on" :disabled="busy" @click="acceptProposal">
-            ✓ 接受这一版
-          </button>
-          <router-link :to="`/n/${id}/me/concern`" class="chat-chip">有顾虑要说</router-link>
+        <div class="xp-dock-q"><AppIcon name="shield" :size="13" /> 小议需要你的明确态度</div>
+        <div class="xp-chips">
+          <button type="button" class="xp-chip star-on" :disabled="busy" @click="acceptProposal">✓ 接受这一版</button>
+          <router-link :to="`/n/${id}/me/concern`" class="xp-chip">有顾虑要说</router-link>
         </div>
-        <div class="chat-dock-hint">稳定不等于同意；确认只针对当前版本。</div>
+        <p class="xp-dock-hint">稳定不等于同意；确认只针对当前版本。</p>
       </template>
 
-      <!-- 已确认，等他人 -->
       <template v-else-if="myConfirmed">
-        <div class="chat-dock-hint">
+        <p class="xp-dock-hint">
           你已{{ myConfirmed === "accept" ? "接受" : "提出顾虑" }}，正在等其他成员表态；页面会自动更新。
-        </div>
+        </p>
       </template>
 
       <template v-else>
-        <div class="chat-dock-hint">
-          对话会随协商进展自动更新，无需手动刷新。
-        </div>
+        <p class="xp-dock-hint">对话会随协商进展自动更新，无需手动刷新。</p>
       </template>
 
-      <!-- 发起者附加操作 -->
-      <div v-if="canCloseRound" class="chat-dock-actions">
-        <span class="chat-dock-hint" style="padding: 0; text-align: left; flex: 1;">
-          成员都答完即可结束本轮计算
-        </span>
-        <button type="button" class="chat-chip" :disabled="busy" @click="closeRoundFromChat">
+      <div v-if="canCloseRound" class="xp-dock-actions xp-dock-close">
+        <span class="xp-dock-hint">成员都答完即可结束本轮计算</span>
+        <button type="button" class="xp-chip" :disabled="busy" @click="closeRoundFromChat">
           <AppIcon name="retry" :size="13" /> 结束本轮并计算
         </button>
       </div>

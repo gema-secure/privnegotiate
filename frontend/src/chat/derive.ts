@@ -148,7 +148,7 @@ export function deriveMessages(
         side: "yi",
         kind: "proposal",
         round,
-        text: `第 ${round} 轮的提案出来了，大家看一眼：`,
+        text: "提案出来了，大家看一眼：",
         card: proposalCardFrom(
           entry.result_version,
           namesByIds(pub, entry.result_candidate_ids),
@@ -193,7 +193,7 @@ export function deriveMessages(
       side: "yi",
       kind: "ask",
       round: pub.round_no,
-      text: `第 ${pub.round_no} 轮，只问你 ${me.question_batch.items.length} 个：这些里哪些你能接受？点下面气泡告诉我，选完发送。`,
+      text: `只问你 ${me.question_batch.items.length} 个：这些里哪些你能接受？点下面气泡告诉我，选完发送。`,
     });
   } else if (["ASKING", "ANSWERING"].includes(pub.status) && me && answeredCurrent) {
     messages.push({
