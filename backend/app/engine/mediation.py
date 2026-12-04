@@ -183,6 +183,8 @@ def rebuild_conflicts(db: Session, negotiation: Negotiation) -> None:
             evidence["issue_keys"] = list(payload["issue_keys"])
             if row.rule_evidence.get("responses"):
                 evidence["responses"] = row.rule_evidence["responses"]
+            if row.rule_evidence.get("alternatives"):
+                evidence["alternatives"] = row.rule_evidence["alternatives"]
             row.rule_evidence = evidence
     for key, row in existing.items():
         if key not in detected and row.status == "open":

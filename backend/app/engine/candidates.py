@@ -341,9 +341,12 @@ def update_draft(
     cost_cents = (
         command.cost_cents if "cost_cents" in fields else row.cost_cents
     )
-    cost_status = (
-        command.cost_status if "cost_status" in fields else row.cost_status
-    )
+    if "cost_status" in fields:
+        cost_status = command.cost_status
+    elif "cost_cents" in fields and command.cost_cents is not None:
+        cost_status = "known"
+    else:
+        cost_status = row.cost_status
     if cost_status == "free":
         if cost_cents not in (None, 0):
             raise invalid("COST_STATUS_INVALID", "免费项目的费用只能为 0")

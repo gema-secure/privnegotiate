@@ -31,6 +31,7 @@ from app.engine.state import conflict
 from app.llm.maas_client import TextLlmClient, get_text_llm_client
 from app.models.business import (
     Candidate,
+    CandidateDraft,
     ConflictRecord,
     Member,
     Negotiation,
@@ -462,6 +463,13 @@ def proposal_feedback(
             degraded=existing.degraded,
             degraded_reason=existing.degraded_reason,
         )
+
+    if (
+        command.decision in {"adjust", "reject"}
+        and negotiation.active_result_version is not None
+        and command.result_version != negotiation.active_result_version
+    ):
+        raise conflict("RESULT_VERSION_STALE", "该结果版本已不是最新")
 
     suggestion, suggestion_source, degraded, degraded_reason = (
         build_revision_suggestion(negotiation, command, client)

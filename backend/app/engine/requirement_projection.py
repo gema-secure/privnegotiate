@@ -27,7 +27,15 @@ _ATTRIBUTE_KEYS = {
 
 
 def _operand(requirement: Requirement) -> Any:
-    return (requirement.value or {}).get("value")
+    value = requirement.value or {}
+    if requirement.operator in ("in", "not_in"):
+        items = value.get("items")
+        return items if isinstance(items, list) else None
+    if requirement.operator == "between":
+        if "min" in value and "max" in value:
+            return (value["min"], value["max"])
+        return None
+    return value.get("value")
 
 
 def _matches(actual: Any, operator: str, value: Any) -> bool:

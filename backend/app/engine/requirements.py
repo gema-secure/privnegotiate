@@ -112,6 +112,13 @@ def _parse_with_llm(
     for raw in raw_requirements:
         if not isinstance(raw, dict):
             continue
+        raw_value = raw.get("value")
+        if isinstance(raw_value, dict):
+            value = raw_value
+        elif raw_value is None:
+            value = {}
+        else:
+            value = {"value": raw_value}
         try:
             requirements.append(
                 RequirementDraftInput(
@@ -119,7 +126,7 @@ def _parse_with_llm(
                     scope=raw.get("scope", "personal"),
                     strength=raw.get("strength", "hard"),
                     operator=raw.get("operator"),
-                    value=raw.get("value") or {},
+                    value=value,
                     share_scope=raw.get("share_scope", "private"),
                     source="llm",
                 )
