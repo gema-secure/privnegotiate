@@ -23,9 +23,19 @@ const { progress, spread, deck } = useCardDeck({
 });
 const flipped = ref<Record<string, boolean>>({});
 const narrow = ref(window.innerWidth <= 640);
+const stageWidth = ref(0);
+/** 右侧固定章节导航占用的宽度（含间距），桌面端卡组需要让出这一段。 */
+const RAIL_RESERVE = 120;
+/** 卡片超过 4 张时导航只留圆点，让出更多横向空间。 */
+const RAIL_RESERVE_MANY = 70;
+/** 多卡时的最小相邻间隙（卡片不重叠）。 */
+const MIN_GAP = 22;
+/** 超过 4 张时收窄卡片并压缩间距，否则 1440 宽下两端会被裁切。 */
+const many = computed(() => props.presets.length > 4);
 
 function readViewport() {
   narrow.value = window.innerWidth <= 640;
+  stageWidth.value = section.value?.clientWidth ?? window.innerWidth;
 }
 
 onMounted(() => {
@@ -42,14 +52,24 @@ function cardStyle(index: number): Record<string, string | number> {
   const state = deck.value[index];
   const offset = state?.offset ?? index;
   const amount = spread.value;
-  const x = offset * (72 + 280 * amount);
-  const rotate = offset * (9 - 6 * amount);
+  const width = stageWidth.value || window.innerWidth;
+  const count = props.presets.length;
+  const available = Math.max(360, width - (many.value ? RAIL_RESERVE_MANY : RAIL_RESERVE) - 48);
+  // 多卡时按可用宽度反推卡宽，保证相邻卡片之间至少留 MIN_GAP，不互相压盖。
+  const cardWidth = many.value
+    ? Math.min(248, Math.max(168, (available - (count - 1) * MIN_GAP) / Math.max(1, count)))
+    : Math.min(306, Math.max(238, width * 0.24));
+  const maxGap = (available - cardWidth) / Math.max(1, count - 1);
+  const gap = Math.max(96, Math.min(72 + 240 * amount, maxGap));
+  const x = offset * gap;
+  const rotate = offset * (9 - 6 * amount) * (many.value ? 0.5 : 1);
   const y = Math.abs(offset) * (20 - 14 * amount);
   // Only the top card stays opaque while gathered, otherwise the stacked
   // cards show each other's text through.
   const isTop = index === props.presets.length - 1;
   const opacity = isTop ? 1 : 0.3 + amount * 0.7;
   return {
+    width: `${cardWidth.toFixed(1)}px`,
     transform: `translate3d(calc(-50% + ${x}px), ${y}px, 0) rotate(${rotate}deg) scale(${0.9 + amount * 0.1})`,
     opacity: String(opacity),
     zIndex: index + 1,
@@ -79,7 +99,7 @@ function target(key: string): string {
     data-chapter-id="scenarios"
     ref="section"
     class="xp-scenario-deck"
-    :class="{ 'xp-scenario-deck--static': reduced }"
+    :class="{ 'xp-scenario-deck--static': reduced, 'xp-scenario-deck--many': many }"
     aria-label="选择协商场景"
   >
     <div class="xp-scenario-stage">
@@ -203,7 +223,7 @@ function target(key: string): string {
   max-width: 560px;
   margin: 12px auto 0;
   color: var(--xp-muted);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.9;
   overflow-wrap: anywhere;
 }
@@ -214,6 +234,19 @@ function target(key: string): string {
   margin-top: clamp(22px, 4vh, 44px);
   perspective: 1600px;
 }
+
+/* 桌面端右侧有固定章节导航（.xp-chapter-rail），卡组整体左移让出它的宽度 */
+@media (min-width: 901px) {
+  .xp-scenario-cards {
+    margin-right: 120px;
+  }
+
+  .xp-scenario-deck--many .xp-scenario-cards {
+    margin-right: 70px;
+  }
+}
+
+/* 卡片超过 4 张时按可用宽度收窄（宽度由脚本按容器计算），内边距与高度的收紧见文件末尾 */
 
 .xp-scenario-card {
   position: absolute;
@@ -252,7 +285,7 @@ function target(key: string): string {
   padding-right: 42px;
   color: var(--xp-cream-muted);
   font-family: var(--xp-mono);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.1em;
 }
 
@@ -289,7 +322,7 @@ function target(key: string): string {
   margin: 9px 0 0;
   overflow: hidden;
   color: var(--xp-cream-muted);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.85;
   text-align: center;
   overflow-wrap: anywhere;
@@ -301,7 +334,7 @@ function target(key: string): string {
   margin-top: 10px;
   color: var(--xp-cream-muted);
   font-family: var(--xp-mono);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.04em;
   text-align: center;
 }
@@ -319,7 +352,7 @@ function target(key: string): string {
   background: #2e2821;
   color: #fffdf8;
   font-family: var(--xp-font);
-  font-size: 13px;
+  font-size: 14px;
   letter-spacing: 0.04em;
   cursor: pointer;
   transition:
@@ -350,7 +383,7 @@ function target(key: string): string {
 .xp-scenario-back-kicker {
   color: var(--xp-lilac);
   font-family: var(--xp-mono);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.14em;
 }
 
@@ -365,7 +398,7 @@ function target(key: string): string {
 .xp-scenario-back p {
   margin: 12px 0 0;
   color: var(--xp-muted);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.9;
 }
 
@@ -386,14 +419,14 @@ function target(key: string): string {
 
 .xp-scenario-facts dt {
   color: var(--xp-muted);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.08em;
 }
 
 .xp-scenario-facts dd {
   margin: 0;
   color: var(--xp-ink);
-  font-size: 12px;
+  font-size: 13px;
   text-align: right;
 }
 
@@ -413,7 +446,7 @@ function target(key: string): string {
 .xp-scenario-hint {
   margin: clamp(14px, 2.5vh, 26px) 0 0;
   color: var(--xp-faint);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.1em;
   text-align: center;
 }
@@ -468,7 +501,7 @@ function target(key: string): string {
 
   .xp-scenario-head p {
     margin-left: 0;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .xp-scenario-cards {
@@ -561,6 +594,29 @@ function target(key: string): string {
   .xp-scenario-hint,
   .xp-scenario-progress {
     display: none;
+  }
+}
+
+/* 多卡（>4）时收紧卡片内边距、高度与图形尺寸，必须写在基础规则之后才能覆盖 */
+@media (min-width: 901px) {
+  .xp-scenario-deck--many .xp-scenario-face {
+    min-height: 372px;
+    padding: 18px 16px 16px;
+  }
+
+  .xp-scenario-deck--many .xp-scenario-glyph {
+    width: 82px;
+    height: 82px;
+    margin-top: 12px;
+    font-size: 32px;
+  }
+
+  /* 卡宽收窄后按钮文字容易折行，收紧内边距并禁止换行 */
+  .xp-scenario-deck--many .xp-scenario-enter {
+    gap: 8px;
+    padding: 12px 14px;
+    font-size: 14px;
+    white-space: nowrap;
   }
 }
 </style>

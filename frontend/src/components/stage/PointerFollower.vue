@@ -49,6 +49,11 @@ function onPointerLeave() {
   visible.value = false;
 }
 
+function onWindowBlur() {
+  visible.value = false;
+  pressed.value = false;
+}
+
 function tick() {
   frame = requestAnimationFrame(tick);
   currentX += (targetX - currentX) * 0.2;
@@ -71,12 +76,16 @@ function onMotionChange() {
 onMounted(() => {
   media = window.matchMedia("(prefers-reduced-motion: reduce)");
   reduced = media.matches;
-  if (reduced) return;
+  // 没有精确指针（触屏、远程桌面、无鼠标）时不启用，圆环只会停在无意义的位置。
+  if (reduced || !window.matchMedia("(pointer: fine)").matches) return;
   media.addEventListener("change", onMotionChange);
   window.addEventListener("pointermove", onPointerMove, { passive: true });
   window.addEventListener("pointerdown", onPointerDown, { passive: true });
   window.addEventListener("pointerup", onPointerUp, { passive: true });
-  document.addEventListener("pointerleave", onPointerLeave);
+  // pointerleave 不冒泡，必须挂在根元素上；再补 window blur，覆盖切窗口/截图工具等场景。
+  document.documentElement.addEventListener("pointerleave", onPointerLeave);
+  document.documentElement.addEventListener("mouseleave", onPointerLeave);
+  window.addEventListener("blur", onWindowBlur);
   frame = requestAnimationFrame(tick);
 });
 
@@ -86,7 +95,9 @@ onBeforeUnmount(() => {
   window.removeEventListener("pointermove", onPointerMove);
   window.removeEventListener("pointerdown", onPointerDown);
   window.removeEventListener("pointerup", onPointerUp);
-  document.removeEventListener("pointerleave", onPointerLeave);
+  document.documentElement.removeEventListener("pointerleave", onPointerLeave);
+  document.documentElement.removeEventListener("mouseleave", onPointerLeave);
+  window.removeEventListener("blur", onWindowBlur);
 });
 </script>
 

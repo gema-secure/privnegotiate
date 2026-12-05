@@ -133,7 +133,7 @@
   box-shadow: 0 10px 26px rgba(74, 54, 36, 0.16);
   color: var(--xp-ink);
   font-family: var(--xp-font);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.06em;
   line-height: 1;
   cursor: pointer;
@@ -189,6 +189,24 @@
   pointer-events: none;
 }
 
+/* 视口 901–1500px 时右侧章节导航仍可能压到全宽卡组，给它一层底板保证可读 */
+@media (min-width: 901px) and (max-width: 1500px) {
+  .xp-chapter-rail {
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(246, 241, 232, 0.84);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 28px rgba(74, 54, 36, 0.12);
+  }
+}
+
+/* 场景卡超过 4 张时横向空间紧张，章节导航只保留圆点与序号 */
+@media (min-width: 901px) {
+  .xp-public:has(.xp-scenario-deck--many) .xp-chapter-label {
+    display: none;
+  }
+}
+
 .xp-chapter-node {
   display: flex;
   align-items: center;
@@ -198,7 +216,7 @@
   background: transparent;
   color: var(--xp-muted);
   font-family: var(--xp-font);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.12em;
   text-align: left;
   opacity: 0.52;
@@ -229,7 +247,7 @@
 
 .xp-chapter-index {
   font-family: var(--xp-mono);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   opacity: 0.72;
 }
