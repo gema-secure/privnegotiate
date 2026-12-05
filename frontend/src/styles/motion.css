@@ -1,0 +1,629 @@
+/* ============================================================
+   Motion layer: route choreography, scroll reveals, ambient light.
+   ============================================================ */
+
+:root {
+  --motion-ease: cubic-bezier(0.22, 0.8, 0.3, 1);
+  --motion-fast: cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+/* Route transition */
+.route-view-enter-active {
+  transition: opacity 0.36s var(--motion-ease), transform 0.36s var(--motion-ease), filter 0.36s var(--motion-ease);
+}
+
+.route-view-leave-active {
+  transition: opacity 0.16s ease, transform 0.16s ease, filter 0.16s ease;
+}
+
+.route-view-enter-from {
+  opacity: 0;
+  transform: translateY(18px);
+  filter: blur(5px);
+}
+
+.route-view-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+  filter: blur(3px);
+}
+
+/* Scroll progress */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 80;
+  height: 2px;
+  min-width: 0;
+  background: linear-gradient(90deg, #456b49 0%, #5c8260 36%, #c98a3e 100%);
+  box-shadow: 0 0 12px rgba(201, 138, 62, 0.45);
+  pointer-events: none;
+  transition: width 0.08s linear;
+}
+
+/* Scroll reveal */
+.reveal-ready {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.68s var(--motion-ease),
+    transform 0.68s var(--motion-ease);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.reveal-ready.reveal-in {
+  opacity: 1;
+  transform: translateY(0);
+  will-change: auto;
+}
+
+/* Home hero entrance */
+.home-hero .hero-copy > * {
+  animation: motion-rise 0.78s var(--motion-ease) both;
+}
+
+.home-hero .hero-copy > *:nth-child(1) { animation-delay: 0.04s; }
+.home-hero .hero-copy > *:nth-child(2) { animation-delay: 0.1s; }
+.home-hero .hero-copy > *:nth-child(3) { animation-delay: 0.17s; }
+.home-hero .hero-copy > *:nth-child(4) { animation-delay: 0.24s; }
+.home-hero .hero-copy > *:nth-child(5) { animation-delay: 0.3s; }
+
+.home-hero .hero-visual {
+  animation: motion-fade-scale 1s var(--motion-ease) 0.16s both;
+}
+
+.home-join,
+.home-sessions,
+.home-grid,
+.home-foot {
+  animation: motion-rise 0.65s var(--motion-ease) both;
+}
+
+.home-join { animation-delay: 0.14s; }
+.home-sessions { animation-delay: 0.2s; }
+.home-grid { animation-delay: 0.26s; }
+
+/* Cinematic page headings */
+.page-intro h1,
+.stage-hero h1,
+.result-top h1 {
+  animation: heading-cinema 0.86s var(--motion-ease) 0.05s both;
+}
+
+.page-intro p,
+.stage-hero .sub {
+  animation: motion-rise 0.7s var(--motion-ease) 0.16s both;
+}
+
+.page-intro .eyebrow,
+.stage-strip {
+  animation: motion-rise 0.58s var(--motion-ease) 0.02s both;
+}
+
+.stage-top {
+  animation: top-drop 0.6s var(--motion-ease) both;
+}
+
+.bottom-nav {
+  animation: nav-rise 0.6s var(--motion-ease) 0.1s both;
+}
+
+.chat-top {
+  animation: top-drop 0.58s var(--motion-ease) both;
+}
+
+.chat-dock {
+  animation: dock-rise 0.58s var(--motion-ease) 0.08s both;
+}
+
+/* Brand and navigation */
+.brandmark {
+  animation: brand-breathe 5.5s ease-in-out infinite;
+}
+
+.stage-nav .pill,
+.bottom-nav a {
+  transition: color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.2s var(--motion-fast);
+}
+
+.stage-nav .pill:hover {
+  transform: translateY(-1px);
+}
+
+.stage-nav .pill.active {
+  box-shadow: 0 0 20px rgba(201, 138, 62, 0.08);
+}
+
+.bottom-nav a.active {
+  box-shadow: inset 0 0 24px rgba(201, 138, 62, 0.1);
+}
+
+/* Buttons: light sweep on hover */
+.btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn > * {
+  position: relative;
+  z-index: 1;
+}
+
+.btn::after {
+  content: "";
+  position: absolute;
+  top: -60%;
+  bottom: -60%;
+  left: -80%;
+  width: 55%;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(33, 28, 23, 0.18), transparent);
+  transform: skewX(-18deg);
+  opacity: 0;
+}
+
+.btn:hover::after {
+  animation: button-sweep 0.72s var(--motion-ease);
+}
+
+.btn.primary:hover {
+  transform: translateY(-2px);
+}
+
+.btn:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* Panels and cards: responsive light + lift */
+.panel {
+  transition: border-color 0.28s ease, box-shadow 0.28s ease, transform 0.28s var(--motion-ease);
+}
+
+.panel:hover {
+  border-color: rgba(201, 138, 62, 0.22);
+  box-shadow: 0 36px 100px rgba(74, 54, 36, 0.56), 0 0 0 1px rgba(201, 138, 62, 0.04);
+}
+
+.feature-card,
+.dish,
+.stage-poster,
+.concern-card,
+.invite-result,
+.summary,
+.story-card,
+.chat-card {
+  position: relative;
+}
+
+.stage-poster,
+.concern-card,
+.invite-result,
+.story-card,
+.chat-card {
+  overflow: hidden;
+}
+
+.feature-card::after,
+.dish::after,
+.stage-poster::after,
+.concern-card::after,
+.invite-result::after,
+.summary::after,
+.story-card::after,
+.chat-card::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -70%;
+  width: 44%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(33, 28, 23, 0.07), transparent);
+  transform: translateX(0) skewX(-16deg);
+  transition: transform 0.72s var(--motion-ease);
+}
+
+.feature-card:hover::after,
+.dish:hover::after,
+.stage-poster:hover::after,
+.concern-card:hover::after,
+.invite-result:hover::after,
+.summary:hover::after,
+.story-card:hover::after,
+.chat-card:hover::after {
+  transform: translateX(390%) skewX(-16deg);
+}
+
+.feature-card:hover,
+.dish:hover,
+.stage-poster:hover,
+.concern-card:hover,
+.story-card:hover {
+  box-shadow: 0 26px 70px rgba(74, 54, 36, 0.38);
+}
+
+.stage-poster .flag,
+.dish-badge,
+.dish-check {
+  z-index: 3;
+}
+
+/* Selection feedback */
+.choice,
+.story-btn,
+.chat-chip {
+  transition: transform 0.18s var(--motion-fast), border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.choice:hover,
+.chat-chip:hover {
+  transform: translateY(-1px);
+}
+
+.choice:active,
+.story-btn:active,
+.chat-chip:active {
+  transform: scale(0.985);
+}
+
+.choice.selected {
+  animation: choice-pop 0.32s var(--motion-ease);
+}
+
+.story-card.accepted {
+  animation: accepted-glow 2.8s ease-in-out infinite;
+}
+
+.story-btn.yes:hover {
+  box-shadow: 0 16px 42px rgba(92, 130, 96, 0.32);
+  transform: translateY(-2px);
+}
+
+/* Stage details */
+.stage-stat.hero-stat .v {
+  animation: metric-arrive 0.9s var(--motion-ease) both;
+}
+
+.metric:hover .metric-value {
+  text-shadow: 0 0 24px rgba(201, 138, 62, 0.18);
+}
+
+.stage-tl-dot.now i {
+  animation: timeline-pulse 2.2s ease-in-out infinite;
+}
+
+.stage-strip .live i {
+  animation: stage-pulse 1.7s ease infinite, live-glow 2.4s ease-in-out infinite;
+}
+
+.stage-poster {
+  animation: motion-rise 0.56s var(--motion-ease) both;
+}
+
+.stage-poster:nth-child(1) { animation-delay: 0.03s; }
+.stage-poster:nth-child(2) { animation-delay: 0.08s; }
+.stage-poster:nth-child(3) { animation-delay: 0.13s; }
+.stage-poster:nth-child(4) { animation-delay: 0.18s; }
+.stage-poster:nth-child(5) { animation-delay: 0.23s; }
+.stage-poster:nth-child(n + 6) { animation-delay: 0.28s; }
+
+/* Create wizard */
+.wizard-step {
+  transition: border-color 0.25s ease, background 0.25s ease, color 0.25s ease, transform 0.25s var(--motion-fast);
+}
+
+.wizard-step:hover {
+  transform: translateY(-2px);
+}
+
+.wizard-step.active::before,
+.wizard-step.done::before {
+  background-size: 220% 100%;
+  animation: wizard-track 2.6s linear infinite;
+}
+
+.create-panel {
+  animation: step-arrive 0.5s var(--motion-ease) both;
+}
+
+/* Chat ambience */
+.chat-shell::before {
+  content: "";
+  position: absolute;
+  inset: -26%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 72% 8%, rgba(201, 138, 62, 0.09), transparent 42%),
+    radial-gradient(circle at 18% 86%, rgba(92, 130, 96, 0.07), transparent 48%);
+  animation: chat-aura 14s ease-in-out infinite alternate;
+}
+
+.chat-shell .chat-top,
+.chat-shell .chat-thread,
+.chat-shell .chat-dock,
+.chat-shell .chat-unseen,
+.chat-shell .chat-attr-alert {
+  position: relative;
+  z-index: 1;
+}
+
+.chat-dock {
+  position: relative;
+}
+
+.chat-dock::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(201, 138, 62, 0.65), transparent);
+  background-size: 35% 100%;
+  animation: dock-scan 4.8s linear infinite;
+}
+
+.chat-row {
+  animation: bubble-in 0.4s var(--motion-ease) both;
+}
+
+.chat-row.me {
+  animation-name: bubble-in-right;
+}
+
+/* Loading and empty states */
+.loading-state p,
+.stage-page.loading-state p {
+  animation: loading-breathe 1.6s ease-in-out infinite;
+}
+
+.empty-icon {
+  animation: empty-float 4s ease-in-out infinite;
+}
+
+.result-seal {
+  animation: stamp-in 0.62s cubic-bezier(0.34, 1.4, 0.5, 1) 0.1s both, seal-breathe 4.6s ease-in-out 0.8s infinite;
+}
+
+/* Backdrop comets and halo */
+.lusion-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 96vmin;
+  height: 96vmin;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(92, 130, 96, 0.05) 52deg,
+    transparent 96deg,
+    rgba(201, 138, 62, 0.05) 190deg,
+    transparent 238deg,
+    rgba(192, 92, 56, 0.04) 316deg,
+    transparent 360deg
+  );
+  filter: blur(34px);
+  opacity: 0.55;
+  transform: translate(-50%, -50%);
+  animation: halo-spin 44s linear infinite;
+}
+
+.lusion-comet {
+  position: absolute;
+  width: clamp(100px, 15vw, 220px);
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(201, 138, 62, 0.72), rgba(33, 28, 23, 0.5), transparent);
+  opacity: 0;
+  filter: drop-shadow(0 0 6px rgba(201, 138, 62, 0.6));
+  transform: rotate(-24deg);
+}
+
+.lusion-comet-a {
+  top: 18%;
+  left: -12%;
+  animation: comet-fly 8.5s ease-in-out 1.2s infinite;
+}
+
+.lusion-comet-b {
+  top: 62%;
+  left: -18%;
+  width: clamp(70px, 11vw, 160px);
+  animation: comet-fly 11s ease-in-out 4.6s infinite;
+  background: linear-gradient(90deg, transparent, rgba(92, 130, 96, 0.6), rgba(33, 28, 23, 0.36), transparent);
+}
+
+/* Keyframes */
+@keyframes motion-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes motion-fade-scale {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes heading-cinema {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes top-drop {
+  from { opacity: 0; transform: translateY(-14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes nav-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes dock-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes brand-breathe {
+  0%, 100% { box-shadow: 0 8px 28px rgba(201, 138, 62, 0.24); }
+  50% { box-shadow: 0 8px 38px rgba(201, 138, 62, 0.42); }
+}
+
+@keyframes button-sweep {
+  0% { left: -80%; opacity: 0; }
+  24% { opacity: 0.9; }
+  100% { left: 130%; opacity: 0; }
+}
+
+@keyframes choice-pop {
+  0% { transform: scale(0.985); }
+  55% { transform: scale(1.008); }
+  100% { transform: scale(1); }
+}
+
+@keyframes accepted-glow {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(92, 130, 96, 0.4), 0 14px 48px rgba(92, 130, 96, 0.1); }
+  50% { box-shadow: 0 0 0 1px rgba(92, 130, 96, 0.65), 0 18px 58px rgba(92, 130, 96, 0.2); }
+}
+
+@keyframes metric-arrive {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes timeline-pulse {
+  0%, 100% { box-shadow: 0 0 10px rgba(201, 138, 62, 0.35); }
+  50% { box-shadow: 0 0 22px rgba(201, 138, 62, 0.75); }
+}
+
+@keyframes live-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@keyframes wizard-track {
+  from { background-position: 0% 0; }
+  to { background-position: 200% 0; }
+}
+
+@keyframes step-arrive {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes chat-aura {
+  from { transform: translate3d(-2%, -1%, 0) scale(0.98); opacity: 0.55; }
+  to { transform: translate3d(2%, 2%, 0) scale(1.06); opacity: 0.9; }
+}
+
+@keyframes dock-scan {
+  from { background-position: -35% 0; }
+  to { background-position: 135% 0; }
+}
+
+@keyframes bubble-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes bubble-in-right {
+  from { opacity: 0; transform: translateY(10px) translateX(8px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) translateX(0) scale(1); }
+}
+
+@keyframes loading-breathe {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+@keyframes empty-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes seal-breathe {
+  0%, 100% { box-shadow: 0 0 32px rgba(201, 138, 62, 0.18); }
+  50% { box-shadow: 0 0 58px rgba(201, 138, 62, 0.38); }
+}
+
+@keyframes halo-spin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes comet-fly {
+  0%, 74% { opacity: 0; transform: translate3d(0, 0, 0) rotate(-24deg); }
+  78% { opacity: 0.9; }
+  88% { opacity: 0.32; }
+  100% { opacity: 0; transform: translate3d(125vw, 42vh, 0) rotate(-24deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-ready {
+    opacity: 1;
+    transform: none;
+  }
+
+  .route-view-enter-active,
+  .route-view-leave-active,
+  .home-hero .hero-copy > *,
+  .home-hero .hero-visual,
+  .home-join,
+  .home-sessions,
+  .home-grid,
+  .home-foot,
+  .page-intro h1,
+  .stage-hero h1,
+  .result-top h1,
+  .page-intro p,
+  .stage-hero .sub,
+  .page-intro .eyebrow,
+  .stage-strip,
+  .stage-top,
+  .bottom-nav,
+  .chat-top,
+  .chat-dock,
+  .brandmark,
+  .btn::after,
+  .feature-card::after,
+  .dish::after,
+  .stage-poster::after,
+  .concern-card::after,
+  .invite-result::after,
+  .summary::after,
+  .story-card::after,
+  .chat-card::after,
+  .choice.selected,
+  .story-card.accepted,
+  .stage-tl-dot.now i,
+  .stage-strip .live i,
+  .wizard-step.active::before,
+  .wizard-step.done::before,
+  .create-panel,
+  .chat-shell::before,
+  .chat-dock::before,
+  .chat-row,
+  .loading-state p,
+  .stage-page.loading-state p,
+  .empty-icon,
+  .result-seal,
+  .lusion-halo,
+  .lusion-comet {
+    animation: none !important;
+    transition: none !important;
+  }
+}

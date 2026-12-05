@@ -5,11 +5,17 @@ import { showConfirmDialog, showToast } from "vant";
 import AppIcon from "../components/AppIcon.vue";
 import AttributeChips from "../components/AttributeChips.vue";
 import PendingAttributeChecks from "../components/PendingAttributeChecks.vue";
+import XpCardDeck from "../components/deck/XpCardDeck.vue";
+import XpChapterRail from "../components/deck/XpChapterRail.vue";
+import { useMotionPreference } from "../composables/useMotionPreference";
+import { useScrollChoreography } from "../composables/useScrollChoreography";
 import { api, errorMessage } from "../api";
 import { statusLabel, statusTone, yuan } from "../format";
 import { TERMINAL_STATUSES } from "../polling";
 import { detectScenario, iconForCategory, paletteFor, SCENARIO_VOICE } from "../scenario";
 import { useNegotiationState } from "../useNegotiationState";
+import type { Candidate } from "../types";
+import type { XpCardDeckItem } from "../components/deck/types";
 
 const route = useRoute();
 const id = Number(route.params.id);
@@ -48,6 +54,42 @@ const remaining = computed(() => {
   if (!recommendation.value || !pub.value) return null;
   return pub.value.conditions.budget_cents - recommendation.value.total_cost_cents;
 });
+
+interface BoardDeckItem extends XpCardDeckItem {
+  candidate: Candidate;
+}
+
+const deckItems = computed<BoardDeckItem[]>(() =>
+  visibleCandidates.value.map((candidate) => ({
+    cardKey: candidate.candidate_id,
+    title: candidate.name,
+    candidate,
+  })),
+);
+
+function posterStyle(cardKey: string): Record<string, string> {
+  const candidate = candidateMap.value.get(cardKey);
+  if (!candidate) return {};
+  const palette = paletteFor(candidate.category, candidate.name);
+  return { "--xp-poster-art": palette.bg, "--xp-poster-ink": palette.accent };
+}
+
+const { capability } = useMotionPreference();
+const reduced = computed(() => capability.value.reduced);
+const chapterIds = ["board-hero", "board-pending", "board-stats", "board-candidates", "board-process"];
+const chapters = [
+  { id: "board-hero", label: "当前提案" },
+  { id: "board-pending", label: "下一步" },
+  { id: "board-stats", label: "方案指标" },
+  { id: "board-candidates", label: "候选长廊" },
+  { id: "board-process", label: "协商流程" },
+];
+const { state, goToChapter } = useScrollChoreography({ sectionIds: chapterIds, reduced });
+
+function jumpChapter(chapterId: string) {
+  const index = chapterIds.indexOf(chapterId);
+  if (index >= 0) goToChapter(index);
+}
 
 // 费用数字滚动：新组合出现时从旧值缓动到新值；reduced-motion 直接落位。
 // 单一动画句柄：新目标到达先取消进行中的动画，避免竞态跳变。
@@ -367,165 +409,238 @@ onMounted(() => {
 </script>
 
 <template>
-  <div v-if="loading" class="stage-page loading-state"><p>正在读取协商状态…</p></div>
+  <div v-if="loading" class="xp-page xp-board-state">
+    <span class="xp-kicker">READING THE ROOM</span>
+    <p class="xp-lede xp-mt-16">正在读取协商状态…</p>
+  </div>
 
-  <div v-else-if="error && !pub" class="stage-page error-state">
-    <div class="empty-icon"><AppIcon name="warning" :size="22" /></div>
+  <div v-else-if="error && !pub" class="xp-page xp-board-state">
+    <div class="xp-empty-icon"><AppIcon name="warning" :size="22" /></div>
     <h3>暂时无法读取协商</h3>
-    <p>{{ error }}</p>
-    <div class="top-actions mt16" style="justify-content: center">
-      <button type="button" class="btn soft" @click="refresh">重试</button>
-      <router-link to="/" class="btn ghost">返回首页</router-link>
+    <p class="xp-hint">{{ error }}</p>
+    <div class="xp-actions xp-mt-16">
+      <button type="button" class="xp-btn" @click="refresh">重试</button>
+      <router-link to="/" class="xp-btn xp-btn--ghost">返回首页</router-link>
     </div>
   </div>
 
-  <template v-else-if="pub">
-    <div class="stage-page">
-      <div class="stage-strip">
-        <span>{{ pub.title }} · 第 {{ pub.round_no }}/{{ pub.conditions.round_limit }} 轮</span>
-        <span v-if="stageActive" class="live"><i></i>{{ statusLabel(pub.status) }}</span>
-        <span v-else class="badge" :class="statusTone(pub.status)">{{ statusLabel(pub.status) }}</span>
-        <button
-          v-if="canCloseRound"
-          type="button"
-          class="btn soft small close-btn"
-          :disabled="busy"
-          @click="closeRound"
-        >
-          <AppIcon name="retry" :size="13" />
-          {{ busy ? "处理中…" : "结束本轮并计算" }}
-        </button>
-      </div>
-
-      <div class="stage-hero">
-        <h1>{{ pub.status === "FINALIZED" ? voice.finalTitle : voice.proposalTitle }}</h1>
-        <p class="sub">{{ pendingReasonText }}</p>
-      </div>
-
-      <section v-if="nextAction" class="stage-banner" :class="nextAction.kind">
-        <span class="ic"><AppIcon :name="nextAction.icon" :size="20" /></span>
-        <div>
-          <h3>{{ nextAction.title }}</h3>
-          <p>{{ nextAction.text }}</p>
-        </div>
-        <router-link v-if="nextAction.to && nextAction.label" :to="nextAction.to" class="btn primary">
-          {{ nextAction.label }}
-        </router-link>
-      </section>
-
-      <PendingAttributeChecks
-        v-if="invited && me && me.pending_attribute_checks.length"
-        :checks="me.pending_attribute_checks"
-        :candidates="pub.candidates"
-      />
-
-      <div class="stage-stats">
-        <div class="stage-stat hero-stat">
-          <div class="v">
-            <template v-if="recommendation">{{ yuan(animatedCost ?? recommendation.total_cost_cents) }}</template>
-            <template v-else>—</template>
-            <small>/ ¥{{ yuan(pub.conditions.budget_cents) }}</small>
-          </div>
-          <div class="l"><AppIcon name="wallet" :size="13" /> 组合费用</div>
-          <div v-if="remaining !== null" class="d">预算内，余 ¥{{ yuan(remaining) }}</div>
-        </div>
-        <div class="stage-stat mid-stat">
-          <div class="v">
-            {{ recommendation ? recommendation.candidate_ids.length : "—" }}
-            <small>/ {{ pub.conditions.exact_count }} 项</small>
-          </div>
-          <div class="l"><AppIcon name="plate" :size="13" /> 已选</div>
-        </div>
-        <div class="stage-stat mid-stat">
-          <div class="v">{{ pub.round_no }}<small>/ {{ pub.conditions.round_limit }} 轮</small></div>
-          <div class="l"><AppIcon name="clock" :size="13" /> 进程</div>
-        </div>
-      </div>
-
-      <div class="stage-rail-zone">
-        <div class="stage-rail-head">
-          <span class="cap">候 选 长 廊</span>
-          <div class="stage-seg" role="tablist" aria-label="候选范围">
-            <button
-              type="button"
-              role="tab"
-              :class="{ active: tab === 'recommended' }"
-              :aria-selected="tab === 'recommended'"
-              @click="tab = 'recommended'"
-            >
-              当前推荐 {{ recommendedCandidates.length }}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              :class="{ active: tab === 'all' }"
-              :aria-selected="tab === 'all'"
-              @click="tab = 'all'"
-            >
-              全部 {{ pub.candidates.length }}
-            </button>
-          </div>
-          <span class="hint-r">横滑浏览 →</span>
-        </div>
-
-        <div v-if="visibleCandidates.length" class="stage-rail">
-          <div
-            v-for="candidate in visibleCandidates"
-            :key="candidate.candidate_id"
-            class="stage-poster"
-            :class="{ rec: recommendedIds.has(candidate.candidate_id) }"
-            :style="{
-              '--dish-tint': paletteFor(candidate.category, candidate.name).bg,
-              '--glyph-ink': paletteFor(candidate.category, candidate.name).accent,
-            }"
-          >
-            <span v-if="recommendedIds.has(candidate.candidate_id)" class="flag">推荐</span>
-            <span class="g">
-              <AppIcon :name="iconForCategory(candidate.category, candidate.name)" :size="30" />
-            </span>
-            <div class="n">{{ candidate.name }}</div>
-            <div class="cat">{{ candidate.category }}</div>
-            <AttributeChips :attributes="candidate.attributes" compact :max="2" />
-            <div class="p">{{ yuan(candidate.cost_cents) }}</div>
-          </div>
-        </div>
-        <div v-else class="stage-empty-rail">
-          暂时没有可展示的推荐——{{ pendingReasonText }}
-        </div>
-      </div>
-
-      <div class="stage-timeline">
-        <template v-for="(step, index) in progressSteps" :key="step.name">
-          <div
-            class="stage-tl-dot"
-            :class="{ done: index < progressIndex, now: index === progressIndex }"
-          >
-            <i></i>
-            {{ step.name }}
-          </div>
-          <div
-            v-if="index < progressSteps.length - 1"
-            class="stage-tl-line"
-            :class="{ done: index < progressIndex }"
-          />
-        </template>
-      </div>
-
-      <div class="stage-chips">
-        <span class="stage-chip">预算 <b>¥{{ yuan(pub.conditions.budget_cents) }}</b></span>
-        <span class="stage-chip">恰选 <b>{{ pub.conditions.exact_count }} 项</b></span>
-        <span class="stage-chip">小组 <b>{{ pub.conditions.member_count }} 人</b></span>
-        <span class="stage-chip">轮数上限 <b>{{ pub.conditions.round_limit }}</b></span>
-        <span v-for="(limit, category) in pub.conditions.category_limits" :key="category" class="stage-chip">
-          {{ category }}上限 <b>{{ limit }}</b>
-        </span>
-        <span class="stage-chip">条件版本 <b>v{{ pub.conditions.condition_version }}</b></span>
-      </div>
-
-      <div class="stage-footnote">
-        <span>暂未入选不等于淘汰；未评价也不代表不喜欢。后续回答仍可能让组合变化。</span>
-        <span class="ver" v-if="recommendation">方案 v{{ recommendation.result_version }}</span>
-      </div>
+  <div v-else-if="pub" class="xp-page xp-board">
+    <XpChapterRail :chapters="chapters" :active-id="state.activeId" @jump="jumpChapter" />
+    <div class="xp-board-line">
+      <span>{{ pub.title }} · ROUND {{ pub.round_no }}/{{ pub.conditions.round_limit }}</span>
+      <span v-if="stageActive" class="xp-live-line"><i />{{ statusLabel(pub.status) }}</span>
+      <span v-else class="xp-tag">{{ statusLabel(pub.status) }}</span>
+      <button v-if="canCloseRound" type="button" class="xp-btn xp-btn--small" :disabled="busy" @click="closeRound">
+        <AppIcon name="retry" :size="12" />{{ busy ? "处理中…" : "结束本轮并计算" }}
+      </button>
     </div>
-  </template>
+
+    <section id="board-hero" data-chapter-id="board-hero" class="xp-board-hero">
+      <span class="xp-kicker">THE TABLE / {{ pub.round_no === 1 ? "FIRST PROPOSAL" : "LIVE PROPOSAL" }}</span>
+      <h1>{{ pub.status === "FINALIZED" ? voice.finalTitle : voice.proposalTitle }}</h1>
+      <p>{{ pendingReasonText }}</p>
+    </section>
+
+    <section v-if="nextAction" data-chapter-id="board-pending" class="xp-callout" :class="nextAction.kind">
+      <div class="xp-callout-icon"><AppIcon :name="nextAction.icon" :size="18" /></div>
+      <div>
+        <h3>{{ nextAction.title }}</h3>
+        <p>{{ nextAction.text }}</p>
+      </div>
+      <router-link v-if="nextAction.to && nextAction.label" :to="nextAction.to" class="xp-btn" :class="nextAction.kind === 'red' ? 'xp-btn--danger' : nextAction.kind === 'amber' ? 'xp-btn--soft' : ''">
+        {{ nextAction.label }} <span>↗</span>
+      </router-link>
+    </section>
+
+    <PendingAttributeChecks v-if="invited && me && me.pending_attribute_checks.length" :checks="me.pending_attribute_checks" :candidates="pub.candidates" />
+
+    <section id="board-stats" data-chapter-id="board-stats" class="xp-board-stats">
+      <div class="xp-board-stat xp-board-stat--hero">
+        <span class="xp-label">COMBINATION COST</span>
+        <strong><template v-if="recommendation">{{ yuan(animatedCost ?? recommendation.total_cost_cents) }}</template><template v-else>—</template><small>/ ¥{{ yuan(pub.conditions.budget_cents) }}</small></strong>
+        <span v-if="remaining !== null" class="xp-mint-text">预算内，余 ¥{{ yuan(remaining) }}</span>
+      </div>
+      <div class="xp-board-stat">
+        <span class="xp-label">SELECTED</span>
+        <strong>{{ recommendation ? recommendation.candidate_ids.length : "—" }}<small>/ {{ pub.conditions.exact_count }} 项</small></strong>
+      </div>
+      <div class="xp-board-stat">
+        <span class="xp-label">ROUND</span>
+        <strong>{{ pub.round_no }}<small>/ {{ pub.conditions.round_limit }}</small></strong>
+      </div>
+    </section>
+
+    <section id="board-candidates" data-chapter-id="board-candidates" class="xp-rail-zone xp-section">
+      <div class="xp-section-head xp-rail-head">
+        <div>
+          <span class="xp-kicker">THE CANDIDATE INDEX</span>
+          <h2 class="xp-mt-8">候选长廊</h2>
+        </div>
+        <div class="xp-rail-tabs">
+          <button type="button" :class="{ active: tab === 'recommended' }" @click="tab = 'recommended'">当前推荐 {{ recommendedCandidates.length }}</button>
+          <button type="button" :class="{ active: tab === 'all' }" @click="tab = 'all'">全部 {{ pub.candidates.length }}</button>
+        </div>
+      </div>
+
+      <XpCardDeck
+        v-if="visibleCandidates.length"
+        class="xp-board-deck"
+        :items="deckItems"
+        :reduced="reduced"
+        :max-cards="6"
+        label="候选长廊"
+      >
+        <template #card="{ item, isFront }">
+          <article
+            v-if="isFront"
+            class="xp-poster xp-poster--deck"
+            :class="{ rec: recommendedIds.has(item.cardKey) }"
+            :style="posterStyle(item.cardKey)"
+          >
+            <span class="xp-poster-art">
+              <span class="xp-poster-glyph">
+                <AppIcon :name="iconForCategory(item.candidate.category, item.candidate.name)" :size="28" />
+              </span>
+              <span v-if="recommendedIds.has(item.cardKey)" class="xp-poster-flag">推荐</span>
+            </span>
+            <div class="xp-poster-body">
+              <span class="xp-dish-category">{{ item.candidate.category }}</span>
+              <strong>{{ item.candidate.name }}</strong>
+              <AttributeChips :attributes="item.candidate.attributes" compact :max="2" />
+              <div class="xp-poster-foot">
+                <span class="xp-dish-price">{{ yuan(item.candidate.cost_cents) }}</span>
+                <span class="xp-label">{{ recommendedIds.has(item.cardKey) ? "IN PLAN" : "CANDIDATE" }}</span>
+              </div>
+            </div>
+          </article>
+          <div v-else class="xp-board-card-back">
+            <span class="xp-board-card-kicker">
+              {{ recommendedIds.has(item.cardKey) ? "IN CURRENT PLAN" : "CANDIDATE DETAIL" }}
+            </span>
+            <h3>{{ item.candidate.name }}</h3>
+            <p class="xp-board-card-meta">{{ item.candidate.category }} · {{ yuan(item.candidate.cost_cents) }}</p>
+            <AttributeChips :attributes="item.candidate.attributes" show-source dark />
+            <p class="xp-board-card-note">
+              三态属性是公共事实：未知不会被当作「不含」。本卡不含任何成员的个人回答、理由或底线来源。
+            </p>
+          </div>
+        </template>
+      </XpCardDeck>
+      <div v-else class="xp-empty">
+        <h3>暂时没有可展示的推荐</h3>
+        <p>{{ pendingReasonText }}</p>
+      </div>
+    </section>
+
+    <section id="board-process" data-chapter-id="board-process" class="xp-timeline-zone xp-section">
+      <div class="xp-section-head">
+        <div><span class="xp-kicker">THE PROCESS</span><h2 class="xp-mt-8">从底线到共同方案</h2></div>
+        <span class="xp-count">STEP {{ progressIndex + 1 }} / 4</span>
+      </div>
+      <div class="xp-timeline">
+        <div v-for="(step, index) in progressSteps" :key="step.name" class="xp-timeline-item" :class="{ done: index < progressIndex, now: index === progressIndex }">
+          <span class="xp-timeline-dot" />
+          <div><strong>{{ step.name }}</strong><p>{{ step.desc }}</p></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="xp-board-chips">
+      <span class="xp-chip">预算 <b>¥{{ yuan(pub.conditions.budget_cents) }}</b></span>
+      <span class="xp-chip">恰选 <b>{{ pub.conditions.exact_count }} 项</b></span>
+      <span class="xp-chip">小组 <b>{{ pub.conditions.member_count }} 人</b></span>
+      <span class="xp-chip">轮数上限 <b>{{ pub.conditions.round_limit }}</b></span>
+      <span v-for="(limit, category) in pub.conditions.category_limits" :key="category" class="xp-chip">{{ category }}上限 <b>{{ limit }}</b></span>
+      <span class="xp-chip">条件版本 <b>V{{ pub.conditions.condition_version }}</b></span>
+    </div>
+
+    <footer class="xp-board-foot">
+      <span>暂未入选不等于淘汰；未评价也不代表不喜欢。后续回答仍可能让组合变化。</span>
+      <span v-if="recommendation">PROPOSAL V{{ recommendation.result_version }}</span>
+    </footer>
+  </div>
 </template>
+<style scoped>
+.xp-poster--deck {
+  min-height: 330px;
+  border-radius: 12px;
+  background: rgba(33, 28, 23, 0.035);
+}
+
+.xp-poster--deck:hover {
+  transform: none;
+}
+
+.xp-poster--deck .xp-poster-art {
+  height: 142px;
+  margin: 9px 9px 0;
+  border-radius: 8px;
+}
+
+.xp-poster--deck .xp-poster-glyph {
+  width: 58px;
+  height: 58px;
+}
+
+.xp-poster--deck .xp-poster-body {
+  padding: 14px 16px 16px;
+}
+
+.xp-poster--deck .xp-poster-body strong {
+  font-size: 17px;
+}
+
+.xp-board-card-back {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 330px;
+}
+
+.xp-board-card-kicker {
+  color: var(--xp-lilac);
+  font-family: var(--xp-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+
+.xp-board-card-back h3 {
+  margin: 0;
+  color: var(--xp-ink-strong);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.xp-board-card-meta {
+  margin: 0;
+  color: var(--xp-muted);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.xp-board-card-back .xp-attr-row {
+  margin-top: 4px;
+}
+
+.xp-board-card-note {
+  margin: auto 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--xp-line);
+  color: var(--xp-faint);
+  font-size: 9px;
+  line-height: 1.8;
+}
+
+@media (max-width: 640px) {
+  .xp-poster--deck,
+  .xp-board-card-back {
+    min-height: 300px;
+  }
+
+  .xp-poster--deck .xp-poster-art {
+    height: 128px;
+  }
+}
+</style>

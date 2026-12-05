@@ -1,0 +1,388 @@
+/* ============================================================
+   HEYI / Deck language
+   Magic card decks, scroll chapters and card-group choreography.
+   Built on the --xp-* tokens from experience.css.
+   ============================================================ */
+
+/* ---------- Deck container ---------- */
+.xp-deck {
+  position: relative;
+  margin-block: clamp(26px, 4vw, 64px);
+  isolation: isolate;
+}
+
+.xp-deck-track {
+  display: flex;
+  align-items: stretch;
+  justify-content: safe center;
+  gap: clamp(16px, 2vw, 28px);
+  padding: clamp(34px, 5vw, 64px) clamp(6px, 1vw, 18px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  perspective: 1800px;
+  scrollbar-width: thin;
+}
+
+.xp-deck-track::-webkit-scrollbar {
+  height: 3px;
+}
+
+.xp-deck-track::-webkit-scrollbar-thumb {
+  background: var(--xp-line-strong);
+  border-radius: 999px;
+}
+
+.xp-deck-slot {
+  width: clamp(226px, 21vw, 300px);
+  flex: 0 0 auto;
+  opacity: 0;
+  transform:
+    translate3d(var(--xp-deck-shift, 0px), calc(var(--xp-deck-offset, 0) * 5px), 0)
+    rotate(var(--xp-deck-rotate, 0deg));
+  transition:
+    opacity 0.62s var(--xp-ease),
+    transform 0.82s var(--xp-ease);
+  transition-delay: var(--xp-deck-delay, 0ms);
+  will-change: transform, opacity;
+}
+
+.xp-deck--open .xp-deck-slot,
+.xp-deck--static .xp-deck-slot {
+  opacity: 1;
+}
+
+.xp-deck--many .xp-deck-track {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  align-items: stretch;
+  justify-content: stretch;
+  overflow: visible;
+}
+
+.xp-deck--many .xp-deck-slot {
+  width: auto;
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.xp-deck--many.xp-deck--open .xp-deck-slot,
+.xp-deck--many.xp-deck--static .xp-deck-slot {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Magic card shell ---------- */
+.xp-card3d {
+  position: relative;
+  min-width: 0;
+  perspective: 1500px;
+}
+
+.xp-card3d-inner {
+  display: grid;
+  min-height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.44s var(--xp-ease);
+  will-change: transform;
+}
+
+.xp-card-face {
+  grid-area: 1 / 1;
+  min-width: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.xp-card3d-front {
+  position: relative;
+  z-index: 2;
+}
+
+.xp-card3d-back {
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  max-height: 580px;
+  padding: clamp(18px, 2vw, 26px);
+  overflow: auto;
+  border: 1px solid var(--xp-line-strong);
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 82% -6%, rgba(192, 92, 56, 0.18), transparent 56%),
+    radial-gradient(ellipse at 8% 108%, rgba(92, 130, 96, 0.1), transparent 52%),
+    linear-gradient(165deg, #fffcf6 0%, #fffcf6 72%);
+  box-shadow: 0 30px 74px rgba(74, 54, 36, 0.5);
+  color: var(--xp-ink);
+  transform: rotateY(180deg);
+  scrollbar-width: thin;
+}
+
+.xp-card3d-toggle {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--xp-line-strong);
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.92);
+  box-shadow: 0 10px 26px rgba(74, 54, 36, 0.16);
+  color: var(--xp-ink);
+  font-family: var(--xp-font);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition:
+    color 0.24s ease,
+    border-color 0.24s ease,
+    background 0.24s ease,
+    transform 0.24s var(--xp-ease);
+}
+
+.xp-card3d-toggle:hover,
+.xp-card3d-toggle:focus-visible {
+  border-color: rgba(192, 92, 56, 0.62);
+  background: #fffdf8;
+  color: var(--xp-ink-strong);
+  transform: translateY(-1px);
+}
+
+.xp-card3d-toggle:focus-visible {
+  outline: 2px solid var(--xp-lilac);
+  outline-offset: 3px;
+}
+
+.xp-card3d-toggle-glyph {
+  font-size: 13px;
+  line-height: 1;
+  color: var(--xp-lilac);
+}
+
+.xp-card3d-toggle-label {
+  white-space: nowrap;
+}
+
+.xp-card3d.is-back .xp-card3d-toggle {
+  top: 10px;
+  right: 10px;
+  border-color: rgba(59, 51, 43, 0.28);
+  background: rgba(255, 253, 248, 0.94);
+}
+
+/* ---------- Chapter rail ---------- */
+.xp-chapter-rail {
+  position: fixed;
+  top: 50%;
+  right: max(16px, calc((100vw - 1280px) / 2 - 74px));
+  z-index: 42;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.xp-chapter-node {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--xp-muted);
+  font-family: var(--xp-font);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-align: left;
+  opacity: 0.52;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    opacity 0.28s ease,
+    color 0.28s ease,
+    transform 0.28s var(--xp-ease);
+}
+
+.xp-chapter-node:hover,
+.xp-chapter-node:focus-visible {
+  opacity: 0.9;
+  color: var(--xp-ink);
+}
+
+.xp-chapter-node:focus-visible {
+  outline: 1px solid var(--xp-lilac);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.xp-chapter-node.is-active {
+  opacity: 1;
+  color: var(--xp-ink-strong);
+}
+
+.xp-chapter-index {
+  font-family: var(--xp-mono);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  opacity: 0.72;
+}
+
+.xp-chapter-dot {
+  width: 6px;
+  height: 6px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  transition:
+    background 0.28s ease,
+    border-color 0.28s ease,
+    transform 0.28s var(--xp-ease),
+    box-shadow 0.28s ease;
+}
+
+.xp-chapter-node.is-active .xp-chapter-dot {
+  background: var(--xp-lilac);
+  border-color: var(--xp-lilac);
+  box-shadow: 0 0 14px rgba(192, 92, 56, 0.62);
+  transform: scale(1.28);
+}
+
+.xp-chapter-label {
+  white-space: nowrap;
+}
+
+/* ---------- Scenario deck baseline ---------- */
+.xp-scenario-deck {
+  position: relative;
+  isolation: isolate;
+}
+
+.xp-scenario-deck .xp-deck-track {
+  padding-block: clamp(28px, 5vw, 68px);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .xp-deck-slot {
+    width: clamp(212px, 34vw, 256px);
+  }
+
+  .xp-chapter-rail {
+    right: 10px;
+    gap: 11px;
+  }
+
+  .xp-chapter-label {
+    display: none;
+  }
+
+  .xp-chapter-node {
+    gap: 6px;
+  }
+
+  .xp-card3d-toggle-label {
+    display: none;
+  }
+
+  .xp-card3d-toggle {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .xp-deck-track {
+    justify-content: flex-start;
+    gap: 14px;
+    padding: 12px max(22px, calc((100% - 262px) / 2)) 26px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+
+  .xp-deck-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .xp-deck-slot {
+    width: 262px;
+    transform: none !important;
+    scroll-snap-align: center;
+    opacity: 1;
+  }
+
+  .xp-deck--many .xp-deck-track {
+    display: grid;
+    grid-template-columns: 1fr;
+    padding: 12px 0 24px;
+    overflow: visible;
+  }
+
+  .xp-deck--many .xp-deck-slot {
+    width: auto;
+  }
+
+  .xp-deck-slot .xp-card3d-toggle,
+  .xp-card3d.is-back .xp-card3d-toggle {
+    top: 8px;
+    right: 8px;
+  }
+
+  .xp-card3d-back {
+    max-height: 480px;
+  }
+
+  .xp-chapter-rail {
+    top: auto;
+    right: 8px;
+    bottom: 92px;
+    gap: 9px;
+    transform: none;
+  }
+
+  .xp-chapter-index {
+    display: none;
+  }
+}
+
+/* ---------- Reduced motion / static fallback ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .xp-deck-slot {
+    opacity: 1;
+    transform: none !important;
+    transition: none;
+    will-change: auto;
+  }
+
+  .xp-card3d-inner {
+    transition: none;
+    will-change: auto;
+  }
+
+  .xp-card3d-toggle,
+  .xp-chapter-node,
+  .xp-chapter-dot {
+    transition: none;
+  }
+}
+
+.xp-deck--static .xp-deck-slot {
+  opacity: 1;
+  transform: none !important;
+  transition: none;
+  will-change: auto;
+}
+
+.xp-deck--static .xp-card3d-inner {
+  transition: none;
+  will-change: auto;
+}

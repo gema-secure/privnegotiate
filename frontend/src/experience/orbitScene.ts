@@ -12,20 +12,21 @@ export interface AscentScene {
   dispose(): void;
 }
 
-/** Original real-time scene: lunar valley → choice beacons → public proposal point cloud. */
+/** Original real-time scene: lunar valley → choice beacons → public proposal point cloud.
+ *  Palette is warm paper: ink trail on a light ground, terracotta beacons. */
 export function createOrbitScene(canvas: HTMLCanvasElement, count: number, names: string[], details: string[] = []): AscentScene {
   const rand = random(219);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));renderer.setClearColor(0x03090c);renderer.outputColorSpace = THREE.SRGBColorSpace;
-  const scene = new THREE.Scene();scene.fog = new THREE.FogExp2(0x03090c, .012);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));renderer.setClearColor(0xf6f1e8);renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();scene.fog = new THREE.FogExp2(0xf6f1e8, .012);
   const camera = new THREE.PerspectiveCamera(49, 1, .1, 650);
   const target = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: true });
   const resources: { dispose(): void }[] = [target];
   const material = <T extends THREE.Material>(m: T) => { resources.push(m); return m; };
   const geometry = <T extends THREE.BufferGeometry>(g: T) => { resources.push(g); return g; };
-  scene.add(new THREE.HemisphereLight(0xc1cbd1, 0x151820, 1.4));
-  const sun = new THREE.DirectionalLight(0xe0e7eb, 3.1);sun.position.set(-12, 25, -32);scene.add(sun);
-  const foreground = new THREE.PointLight(0xdae5eb, 65, 45, 1.5);foreground.position.set(0, 5, 7);scene.add(foreground);
+  scene.add(new THREE.HemisphereLight(0xfff6e8, 0xd8cbb8, 1.5));
+  const sun = new THREE.DirectionalLight(0xfff1dc, 2.6);sun.position.set(-12, 25, -32);scene.add(sun);
+  const foreground = new THREE.PointLight(0xffe8cc, 52, 45, 1.5);foreground.position.set(0, 5, 7);scene.add(foreground);
   const hash = (x: number, y: number) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
   function noise(x: number, y: number) {
     const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
@@ -42,7 +43,7 @@ export function createOrbitScene(canvas: HTMLCanvasElement, count: number, names
   const positions = terrain.attributes.position, colors = new Float32Array(positions.count * 3);const rockColor = new THREE.Color();
   for (let i = 0; i < positions.count; i++) {
     const x = positions.getX(i), z = positions.getZ(i);positions.setY(i, terrainHeight(x, z));
-    const tone = .14 + hash(x * 2, z) * .055;rockColor.setRGB(tone, tone * 1.04, tone * 1.1);colors.set([rockColor.r, rockColor.g, rockColor.b], i * 3);
+    const tone = .74 + hash(x * 2, z) * .09;rockColor.setRGB(tone, tone * .96, tone * .9);colors.set([rockColor.r, rockColor.g, rockColor.b], i * 3);
   }
   terrain.setAttribute("color", new THREE.BufferAttribute(colors, 3));terrain.computeVertexNormals();
   const surface = document.createElement("canvas");surface.width = surface.height = 256;const surfaceCtx = surface.getContext("2d")!;
@@ -50,7 +51,7 @@ export function createOrbitScene(canvas: HTMLCanvasElement, count: number, names
   for (let i = 0; i < pixels.data.length; i += 4) { const gray = 90 + rand() * 130;pixels.data.set([gray, gray, gray, 255], i); }surfaceCtx.putImageData(pixels, 0, 0);
   const bump = new THREE.CanvasTexture(surface);bump.wrapS = bump.wrapT = THREE.RepeatWrapping;bump.repeat.set(16, 22);resources.push(bump);
   scene.add(new THREE.Mesh(terrain, material(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, bumpMap: bump, bumpScale: .08 }))));
-  const rocks = new THREE.InstancedMesh(geometry(new THREE.IcosahedronGeometry(1, 0)), material(new THREE.MeshStandardMaterial({ color: 0x48545b, roughness: .93 })), 420);
+  const rocks = new THREE.InstancedMesh(geometry(new THREE.IcosahedronGeometry(1, 0)), material(new THREE.MeshStandardMaterial({ color: 0xcbbba6, roughness: .93 })), 420);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < 420; i++) {
     const x = (rand() - .5) * 90, z = -100 + rand() * 140, r = .035 + rand() ** 5 * 1.15;
@@ -59,12 +60,12 @@ export function createOrbitScene(canvas: HTMLCanvasElement, count: number, names
   // These beacons are the recorded choices, not unrelated decorative stars.
   const nodes = Array.from({ length: Math.max(1, count) }, (_, i) => { const t = i / Math.max(1, count - 1), p = .06 + t * .61;return new THREE.Vector3(Math.sin(i * 2.1) * 2, 2.3 + smooth(0, .79, p) * 60 + 3.2, -12 - t * 13); });
   const dotCanvas = document.createElement("canvas");dotCanvas.width = dotCanvas.height = 128;const dc = dotCanvas.getContext("2d")!;const dg = dc.createRadialGradient(64, 64, 0, 64, 64, 64);
-  dg.addColorStop(0, "rgba(247,255,255,1)");dg.addColorStop(.06, "rgba(222,249,255,1)");dg.addColorStop(.22, "rgba(158,213,231,.5)");dg.addColorStop(1, "rgba(122,186,211,0)");dc.fillStyle = dg;dc.fillRect(0, 0, 128, 128);
+  dg.addColorStop(0, "rgba(255,244,232,1)");dg.addColorStop(.06, "rgba(232,150,108,1)");dg.addColorStop(.22, "rgba(192,92,56,.5)");dg.addColorStop(1, "rgba(192,92,56,0)");dc.fillStyle = dg;dc.fillRect(0, 0, 128, 128);
   const dotTexture = new THREE.CanvasTexture(dotCanvas);resources.push(dotTexture);
   const beacons = nodes.map(point => {
-    const m = material(new THREE.SpriteMaterial({ map: dotTexture, color: 0xd6f9ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const m = material(new THREE.SpriteMaterial({ map: dotTexture, color: 0xffffff, transparent: true, blending: THREE.NormalBlending, depthWrite: false }));
     const sprite = new THREE.Sprite(m);sprite.position.copy(point);sprite.scale.setScalar(3.6);scene.add(sprite);
-    const light = new THREE.PointLight(0xb8eaff, 65, 22, 1.8);light.position.copy(point);scene.add(light);return { sprite, light };
+    const light = new THREE.PointLight(0xe3ac72, 65, 22, 1.8);light.position.copy(point);scene.add(light);return { sprite, light };
   });
   const particleCount = window.innerWidth < 650 ? 6500 : 12500;
   const seeds = new Float32Array(particleCount * 4), particlePositions = new Float32Array(particleCount * 3), particleSizes = new Float32Array(particleCount);
@@ -73,18 +74,18 @@ export function createOrbitScene(canvas: HTMLCanvasElement, count: number, names
   const dustMat = material(new THREE.ShaderMaterial({
     uniforms: { uPixelRatio: { value: 1 }, uFormation: { value: 0 }, uOpacity: { value: 1 } },
     vertexShader: `attribute float aSize;uniform float uPixelRatio;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(aSize*100.*uPixelRatio/max(4.,-mv.z),.7,5.);}`,
-    fragmentShader: `uniform float uFormation;uniform float uOpacity;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float a=pow(1.-r,1.5)*(.58+uFormation*.42)*uOpacity;gl_FragColor=vec4(mix(vec3(.48,.68,.76),vec3(.76,.91,.96),uFormation),a);}`,
-    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+    fragmentShader: `uniform float uFormation;uniform float uOpacity;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float a=pow(1.-r,1.5)*(.42+uFormation*.34)*uOpacity;gl_FragColor=vec4(mix(vec3(.52,.44,.36),vec3(.20,.16,.13),uFormation),a);}`,
+    transparent: true, blending: THREE.NormalBlending, depthWrite: false,
   }));
   const dust = new THREE.Points(dustGeometry, dustMat);dust.frustumCulled = false;scene.add(dust);
   const starPos = new Float32Array(1300 * 3);
   for (let i = 0; i < 1300; i++) starPos.set([(rand() - .5) * 350, 5 + rand() * 220, -65 - rand() * 160], i * 3);
-  const starGeo = geometry(new THREE.BufferGeometry());starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));scene.add(new THREE.Points(starGeo, material(new THREE.PointsMaterial({ color: 0x7896a5, size: .11, transparent: true, opacity: .55, depthWrite: false }))));
+  const starGeo = geometry(new THREE.BufferGeometry());starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));scene.add(new THREE.Points(starGeo, material(new THREE.PointsMaterial({ color: 0xb9a893, size: .11, transparent: true, opacity: .5, depthWrite: false }))));
   const waterMat = material(new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 }, uReveal: { value: 0 } },
     vertexShader: `varying vec3 vWorld;uniform float uTime;void main(){vec3 p=position;p.z+=sin(p.x*.15+uTime*.3)*.15;vec4 w=modelMatrix*vec4(p,1.);vWorld=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: `varying vec3 vWorld;uniform float uTime;uniform float uReveal;void main(){vec2 p=vWorld.xz;float h=sin(p.x*.13+sin(p.y*.11+uTime*.13)*1.8)+sin(p.y*.16+cos(p.x*.09)*2.)*.7;float phase=h*10.;float line=pow(.5+.5*cos(phase),28.);float bright=pow(.5+.5*sin(p.x*.19+p.y*.09+uTime*.3),3.);float fade=exp(-length(p-vec2(-7.,-10.))*.018);gl_FragColor=vec4(vec3(.38,.65,.75)*line*(.25+bright*.7),line*fade*uReveal*.55);}`,
-    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    fragmentShader: `varying vec3 vWorld;uniform float uTime;uniform float uReveal;void main(){vec2 p=vWorld.xz;float h=sin(p.x*.13+sin(p.y*.11+uTime*.13)*1.8)+sin(p.y*.16+cos(p.x*.09)*2.)*.7;float phase=h*10.;float line=pow(.5+.5*cos(phase),28.);float bright=pow(.5+.5*sin(p.x*.19+p.y*.09+uTime*.3),3.);float fade=exp(-length(p-vec2(-7.,-10.))*.018);gl_FragColor=vec4(vec3(.72,.52,.36)*line*(.25+bright*.7),line*fade*uReveal*.42);}`,
+    transparent: true, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
   }));
   const water = new THREE.Mesh(geometry(new THREE.PlaneGeometry(150, 160, 30, 30)), waterMat);water.rotation.x=-Math.PI/2;water.position.set(0,68,-25);scene.add(water);
   // Dense, deterministic glyph coverage: each filled stroke sample gets a particle exactly once.
@@ -94,7 +95,7 @@ export function createOrbitScene(canvas: HTMLCanvasElement, count: number, names
     uniforms: { uGather: { value: 0 }, uOpacity: { value: 0 }, uTime: { value: 0 }, uDpr: { value: 1 }, uPanel: { value: new THREE.Vector4(0, 0, 1, 1) }, uViewport: { value: new THREE.Vector2(1, 1) }, uRaster: { value: new THREE.Vector2(1440, 1000) } },
     vertexShader: `attribute vec2 aGlyph;attribute float aCoverage;attribute float aSeed;uniform float uGather;uniform float uTime;uniform float uDpr;uniform vec4 uPanel;uniform vec2 uViewport;uniform vec2 uRaster;varying float vCoverage;
       void main(){vec3 origin=position;origin.x+=sin(aSeed*39.+uTime*.3)*(1.-uGather)*.4;vec4 source=projectionMatrix*modelViewMatrix*vec4(origin,1.);vec2 screen=uPanel.xy+aGlyph*uPanel.zw;vec4 end=vec4(screen.x*2.-1.,1.-screen.y*2.,0.,1.);float settle=smoothstep(aSeed*.10,1.,uGather);gl_Position=mix(source/source.w,end,settle);float spacing=min(uPanel.z*uViewport.x/uRaster.x,uPanel.w*uViewport.y/uRaster.y)*1.5;gl_PointSize=mix(1.7*uDpr,max(.85,spacing*1.32)*uDpr,settle);vCoverage=aCoverage;}`,
-    fragmentShader: `uniform float uOpacity;varying float vCoverage;void main(){float r=length(gl_PointCoord-.5)*2.;float a=(1.-smoothstep(.65,1.,r))*vCoverage*uOpacity;if(a<.015)discard;gl_FragColor=vec4(.84,.94,.98,a);}`,
+    fragmentShader: `uniform float uOpacity;varying float vCoverage;void main(){float r=length(gl_PointCoord-.5)*2.;float a=(1.-smoothstep(.65,1.,r))*vCoverage*uOpacity;if(a<.015)discard;gl_FragColor=vec4(.16,.13,.11,a);}`,
     transparent: true, blending: THREE.NormalBlending, depthTest: false, depthWrite: false,
   }));
   const planPoints = new THREE.Points(planGeometry, planMat);planPoints.frustumCulled=false;planPoints.renderOrder=20;scene.add(planPoints);
@@ -103,10 +104,10 @@ export function createOrbitScene(canvas: HTMLCanvasElement, count: number, names
     currentNames = planNames;currentDetails = planDetails;
     const mobile = mobilePlan;
     const c = document.createElement("canvas");c.width = mobile ? 900 : 1440;c.height = mobile ? 1000 : 1000;const t = c.getContext("2d")!;
-    t.fillStyle = "#eefaff";t.strokeStyle = "#b4d3df";
+    t.fillStyle = "#2e2821";t.strokeStyle = "#c9b8a4";
     const labels = planNames.length ? planNames.slice(0, 3) : ["回溯已完成", "保留每次选择", "等待共同决定"];
     t.font = `600 ${mobile ? 56 : 64}px "Microsoft YaHei",sans-serif`;t.fillText(planNames.length ? "最终方案" : "回溯完成", mobile ? 35 : 50, mobile ? 90 : 125);
-    t.font = `${mobile ? 27 : 28}px "Segoe UI",sans-serif`;t.fillStyle = "#a7cbd8";t.fillText("HEYI / OUR COMMON GROUND", mobile ? 35 : 50, mobile ? 140 : 184);
+    t.font = `${mobile ? 27 : 28}px "Segoe UI",sans-serif`;t.fillStyle = "#8b8072";t.fillText("HEYI / OUR COMMON GROUND", mobile ? 35 : 50, mobile ? 140 : 184);
     function wrap(text: string, x: number, y: number, maxWidth: number, lineHeight: number, maxLines: number) {
       let line = "", row = 0;
       for (const char of text) {
@@ -116,18 +117,18 @@ export function createOrbitScene(canvas: HTMLCanvasElement, count: number, names
     }
     labels.forEach((name, i) => {
       const x = mobile ? 35 : 50 + i * 450, y = mobile ? 190 + i * 240 : 240, cardWidth = mobile ? 830 : 410, cardHeight = mobile ? 210 : 535;
-      t.strokeStyle = "#a2c3d0";t.lineWidth = mobile ? 2 : 2.3;t.strokeRect(x, y, cardWidth, cardHeight);
-      t.fillStyle = "#a7cbd8";t.font = `${mobile ? 27 : 26}px "Microsoft YaHei",sans-serif`;t.fillText(`方案 ${String(i+1).padStart(2,'0')}`, x + 25, y + (mobile ? 41 : 50));
+      t.strokeStyle = "#c9b8a4";t.lineWidth = mobile ? 2 : 2.3;t.strokeRect(x, y, cardWidth, cardHeight);
+      t.fillStyle = "#8b8072";t.font = `${mobile ? 27 : 26}px "Microsoft YaHei",sans-serif`;t.fillText(`方案 ${String(i+1).padStart(2,'0')}`, x + 25, y + (mobile ? 41 : 50));
       const cx = mobile ? x+108 : x+205, cy = mobile ? y+120 : y+175, r = mobile ? 45 : 62;
       t.lineWidth = mobile ? 2 : 2.1;t.beginPath();t.arc(cx, cy, r, 0, Math.PI*2);t.stroke();t.beginPath();t.ellipse(cx, cy, r*1.55, r*.48, -.35+i*.35, 0, Math.PI*2);t.stroke();
-      t.fillStyle = "#f3fcff";t.font = `600 ${mobile ? 60 : 62}px "Microsoft YaHei",sans-serif`;
+      t.fillStyle = "#211c17";t.font = `600 ${mobile ? 60 : 62}px "Microsoft YaHei",sans-serif`;
       const labelX = mobile ? x+205 : x+25, labelY = mobile ? y+115 : y+330;
       wrap(name, labelX, labelY, mobile ? 595 : 365, mobile ? 68 : 76, 2);
-      t.fillStyle = "#b7d6e0";t.font = `${mobile ? 29 : 31}px "Microsoft YaHei",sans-serif`;
+      t.fillStyle = "#7a6e62";t.font = `${mobile ? 29 : 31}px "Microsoft YaHei",sans-serif`;
       const detail = planDetails[i] || (planNames.length ? "共同方案 · 公开项目" : "个人记录 · 保持私密");
       wrap(detail, mobile ? x+205 : x+25, mobile ? y+172 : y+465, mobile ? 595 : 360, 43, mobile ? 1 : 2);
     });
-    t.fillStyle = "#c4e2eb";t.font = `${mobile ? 31 : 36}px "Microsoft YaHei",sans-serif`;t.fillText("让每一次选择，都有归处。", mobile ? 35 : 50, mobile ? 965 : 875);
+    t.fillStyle = "#7a6e62";t.font = `${mobile ? 31 : 36}px "Microsoft YaHei",sans-serif`;t.fillText("让每一次选择，都有归处。", mobile ? 35 : 50, mobile ? 965 : 875);
     const data=t.getImageData(0,0,c.width,c.height).data;
     const glyphs:number[]=[], origins:number[]=[], coverage:number[]=[], particleSeeds:number[]=[];
     const rng=random(579), spacing=1.5;
@@ -152,7 +153,9 @@ export function createOrbitScene(canvas: HTMLCanvasElement, count: number, names
         for(int i=0;i<18;i++){float age=uTime-uRipples[i].z;if(age>=0.&&age<2.){vec2 d=(uv-uRipples[i].xy)*vec2(aspect,1.);float r=length(d);float radius=age*.24;float env=exp(-pow((r-radius)*24.,2.))*exp(-age*1.5)*uRipples[i].w;float wave=sin((r-radius)*125.);offset+=normalize(d+vec2(.0001))*wave*env*.009/vec2(aspect,1.);foam+=pow(max(0.,cos((r-radius)*125.)),12.)*env*.09;}}
         float maxOffset=mix(.025,.0032,uClarity);offset=clamp(offset,vec2(-maxOffset),vec2(maxOffset));vec2 at=clamp(uv+offset,.001,.999);vec3 col=texture2D(uScene,at).rgb;vec3 bloom=vec3(0.);
         for(int j=0;j<8;j++){float a=float(j)*.785398;vec2 d=vec2(cos(a),sin(a));vec3 s=texture2D(uScene,at+d*vec2(4.,4.)/uResolution).rgb;vec3 q=texture2D(uScene,at+d*vec2(13.,13.)/uResolution).rgb;bloom+=max(s-.56,0.)*.12+max(q-.64,0.)*.08;}
-        col+=bloom*mix(1.,.15,uClarity)+vec3(.35,.7,.8)*foam*mix(1.,.4,uClarity);col*=1.-.15*length((uv-.5)*vec2(1.,.7));gl_FragColor=vec4(col,1.);}`,
+        // Bloom added highlights for a dark ground; on paper it would blow the
+        // frame out, so the ripple only tints and the edges get a light vignette.
+        col+=bloom*mix(.25,.05,uClarity)+vec3(.85,.6,.4)*foam*mix(.9,.4,uClarity);col*=1.-.06*length((uv-.5)*vec2(1.,.7));gl_FragColor=vec4(col,1.);}`,
     depthTest: false, depthWrite: false,
   }));postScene.add(new THREE.Mesh(geometry(new THREE.PlaneGeometry(2, 2)), postMaterial));
   const point = new THREE.Vector3();

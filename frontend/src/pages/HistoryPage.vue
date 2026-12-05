@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import AppIcon from "../components/AppIcon.vue";
 import ChoiceOrbit from "../components/ChoiceOrbit.vue";
+import XpPageState from "../components/XpPageState.vue";
+import XpPrivateBadge from "../components/XpPrivateBadge.vue";
 import type { OrbitEntry } from "../experience/types";
 import { api, errorMessage } from "../api";
 import { shortDate, yuan } from "../format";
@@ -56,105 +58,113 @@ onMounted(refresh);
 </script>
 
 <template>
-  <div class="action-page" :class="{ 'history-orbit-page': visualHistory && entries.length }">
-    <div v-if="loading" class="panel empty-state"><p>正在读取你的选择链…</p></div>
+  <XpPageState v-if="loading" state="loading" description="正在读取你的选择链…" />
 
-    <div v-else-if="!token" class="panel empty-state">
-      <div class="empty-icon"><AppIcon name="lock" :size="22" /></div>
-      <h3>需要你的独立参与入口</h3>
-      <p>选择链只属于你本人，请用邀请链接加入后查看。</p>
-      <router-link to="/" class="btn soft mt16">返回首页</router-link>
+  <XpPageState
+    v-else-if="!token"
+    state="unauth"
+    description="选择链只属于你本人，请用邀请链接加入后查看。"
+    action-label="返回首页"
+    action-to="/"
+  />
+
+  <XpPageState
+    v-else-if="error && !history.length"
+    state="error"
+    :description="error"
+    @retry="refresh"
+  />
+
+  <div v-else class="xp-page xp-history" :class="{ 'xp-history--orbit': visualHistory && entries.length }">
+    <div v-if="entries.length" class="xp-view-switch" aria-label="选择回溯展示方式">
+      <span>我的选择链 · 仅本人可见</span>
+      <div>
+        <button type="button" :class="{ selected: visualHistory }" :aria-pressed="visualHistory" @click="visualHistory = true">
+          星轨回溯
+        </button>
+        <button type="button" :class="{ selected: !visualHistory }" :aria-pressed="!visualHistory" @click="visualHistory = false">
+          列表记录
+        </button>
+      </div>
     </div>
 
-    <div v-else-if="error && !history.length" class="panel empty-state">
-      <div class="empty-icon"><AppIcon name="warning" :size="22" /></div>
-      <h3>暂时无法读取</h3>
-      <p>{{ error }}</p>
-      <button type="button" class="btn soft mt16" @click="refresh">重试</button>
+    <div v-if="!visualHistory || !entries.length" class="xp-head" :class="{ 'xp-mt-24': entries.length }">
+      <XpPrivateBadge text="仅本人可见" icon="clock" />
+      <h1 class="xp-title xp-mt-16">你的选择链，<em>只有你知道</em>。</h1>
+      <p class="xp-lede xp-mt-16">这里记录实际展示、你的接受集合与顶项，不做任何心理解读。</p>
     </div>
 
-    <template v-else>
-      <div v-if="entries.length" class="history-view-switch" aria-label="选择回溯展示方式">
-        <span>我的选择链 · 仅本人可见</span>
-        <div><button type="button" :class="{ selected: visualHistory }" :aria-pressed="visualHistory" @click="visualHistory = true">星轨回溯</button><button type="button" :class="{ selected: !visualHistory }" :aria-pressed="!visualHistory" @click="visualHistory = false">列表记录</button></div>
-      </div>
-      <div v-if="!visualHistory || !entries.length" class="page-intro">
-        <span class="private-label"><AppIcon name="clock" :size="14" /> 仅本人可见</span>
-        <h1>你的选择链，只有你知道。</h1>
-        <p>这里记录实际展示、你的接受集合与顶项，不做任何心理解读。</p>
-      </div>
+    <XpPageState
+      v-if="!entries.length"
+      state="empty"
+      title="还没有作答记录"
+      description="完成一次私下作答后，你的选择会按轮次记录在这里。"
+    >
+      <router-link :to="`/n/${id}/me/answer`" class="xp-btn xp-btn--solid">去本轮作答</router-link>
+    </XpPageState>
 
-      <section v-if="!entries.length" class="panel empty-state">
-        <div class="empty-icon"><AppIcon name="clock" :size="22" /></div>
-        <h3>还没有作答记录</h3>
-        <p>完成一次私下作答后，你的选择会按轮次记录在这里。</p>
-        <router-link :to="`/n/${id}/me/answer`" class="btn primary mt16">去本轮作答</router-link>
-      </section>
+    <ChoiceOrbit
+      v-else-if="visualHistory"
+      :entries="orbitEntries"
+      :plan-names="finalPlanNames"
+      :plan-details="finalPlanDetails"
+      :plan-title="pub?.title"
+      :plan-status="finalPlanStatus"
+      @complete="$router.push(`/n/${id}/result`)"
+    />
 
-      <ChoiceOrbit v-else-if="visualHistory" :entries="orbitEntries" :plan-names="finalPlanNames" :plan-details="finalPlanDetails" :plan-title="pub?.title" :plan-status="finalPlanStatus" @complete="$router.push(`/n/${id}/result`)" />
-      <div v-else class="timeline">
-        <article v-for="entry in entries" :key="entry.round_no" class="timeline-item">
-          <div class="timeline-card">
-            <div class="between">
-              <h3>第 {{ entry.round_no }} 轮</h3>
-              <span v-if="entry.result_version" class="badge green">
-                方案 v{{ entry.result_version }}
-              </span>
-              <span v-else class="badge">尚未形成方案</span>
-            </div>
+    <div v-else class="xp-history-list">
+      <article v-for="entry in entries" :key="entry.round_no" class="xp-history-item">
+        <div class="xp-between xp-wrap">
+          <h3>第 {{ entry.round_no }} 轮</h3>
+          <span v-if="entry.result_version" class="xp-tag xp-tag--mint">方案 v{{ entry.result_version }}</span>
+          <span v-else class="xp-tag">尚未形成方案</span>
+        </div>
 
-            <p>实际展示 · {{ names(entry.displayed_ids).join("、") || "无" }}</p>
+        <p class="xp-hint xp-mt-8">实际展示 · {{ names(entry.displayed_ids).join("、") || "无" }}</p>
 
-            <template v-if="entry.answer">
-              <p>
-                {{
-                  entry.answer.mode === "skip"
-                    ? "本轮暂时跳过，未产生否定偏好。"
-                    : entry.answer.acceptable_ids.length
-                      ? "明确评价："
-                      : "明确表示这些都不接受。"
-                }}
-              </p>
-              <div v-if="entry.answer.acceptable_ids.length" class="choice-pills">
-                <span
-                  v-for="cid in entry.answer.acceptable_ids"
-                  :key="cid"
-                  :class="{ top: cid === entry.answer.top_id }"
-                >
-                  {{ cid === entry.answer.top_id ? "★ " : "" }}{{ candidateName(cid) }}
-                </span>
-              </div>
-              <p v-if="entry.answer.top_id">
-                本轮最想要：{{ candidateName(entry.answer.top_id) }}
-              </p>
-              <p>提交于 {{ shortDate(entry.answer.accepted_at) }}</p>
-            </template>
-            <template v-else>
-              <p>本轮未提交作答，结束前仍在等待。</p>
-            </template>
-
-            <div v-if="entry.result_version" class="panel-foot">
-              <span class="small-label">
-                当轮组合：{{ names(entry.result_candidate_ids).join("、") || "无" }}
-                <template v-if="entry.result_total_cost_cents !== null">
-                  · ¥{{ yuan(entry.result_total_cost_cents) }}
-                </template>
-              </span>
-            </div>
+        <template v-if="entry.answer">
+          <p class="xp-hint xp-mt-8">
+            {{
+              entry.answer.mode === "skip"
+                ? "本轮暂时跳过，未产生否定偏好。"
+                : entry.answer.acceptable_ids.length
+                  ? "明确评价："
+                  : "明确表示这些都不接受。"
+            }}
+          </p>
+          <div v-if="entry.answer.acceptable_ids.length" class="xp-choice-pills">
+            <span
+              v-for="cid in entry.answer.acceptable_ids"
+              :key="cid"
+              :class="{ top: cid === entry.answer.top_id }"
+            >
+              {{ cid === entry.answer.top_id ? "★ " : "" }}{{ candidateName(cid) }}
+            </span>
           </div>
-        </article>
-      </div>
+          <p v-if="entry.answer.top_id" class="xp-hint xp-mt-8">
+            本轮最想要：{{ candidateName(entry.answer.top_id) }}
+          </p>
+          <p class="xp-hint xp-mt-8">提交于 {{ shortDate(entry.answer.accepted_at) }}</p>
+        </template>
+        <template v-else>
+          <p class="xp-hint xp-mt-8">本轮未提交作答，结束前仍在等待。</p>
+        </template>
 
-      <p class="hint mt16">
-        发起者可以读取你明确提交的本次顾虑原文，但不会获得这份完整选择链。
-      </p>
-    </template>
+        <div v-if="entry.result_version" class="xp-review-row" style="margin-top: 12px">
+          <span>当轮组合</span>
+          <strong>
+            {{ names(entry.result_candidate_ids).join("、") || "无" }}
+            <template v-if="entry.result_total_cost_cents !== null">
+              · ¥{{ yuan(entry.result_total_cost_cents) }}
+            </template>
+          </strong>
+        </div>
+      </article>
+    </div>
+
+    <p class="xp-hint xp-mt-16">
+      发起者可以读取你明确提交的本次顾虑原文，但不会获得这份完整选择链。
+    </p>
   </div>
 </template>
-
-<style scoped>
-.history-orbit-page{max-width:none}
-.history-view-switch{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:15px 25px;font-size:11px;color:#a79bb7;border-bottom:1px solid #ae98c825;background:#121019}
-.history-view-switch>div{display:flex;gap:5px}.history-view-switch button{font-size:10px;padding:7px 11px;border:1px solid transparent;background:transparent;color:#93819f;border-radius:4px}.history-view-switch button.selected{color:#ddc5ef;border-color:#b99ad440;background:#b99ad412}
-@media(max-width:640px){.history-view-switch{padding:13px 15px}.history-view-switch>span{font-size:9px}.history-view-switch button{font-size:9px;padding:6px 8px}}
-</style>

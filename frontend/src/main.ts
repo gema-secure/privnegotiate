@@ -1,11 +1,17 @@
 import { createApp } from "vue";
 import "vant/lib/index.css";
-import "./styles/prototype.css";
-import "./styles/app.css";
-import "./styles/theme-nocturne.css";
-import "./styles/stage.css";
-import "./styles/chat.css";
+
+import "./styles/lusion.css";
+import "./styles/motion.css";
+import "./styles/experience.css";
+import "./styles/experience-shell.css";
+import "./styles/experience-pages.css";
+import "./styles/experience-deck.css";
+import "./styles/stage-scroll.css";
 import App from "./App.vue";
 import router from "./router";
+import { stageDirective } from "./directives/stage";
 
-createApp(App).use(router).mount("#app");
+const app = createApp(App);
+app.directive("stage", stageDirective);
+app.use(router).mount("#app");

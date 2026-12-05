@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import type { Candidate } from "../types";
 import { yuan } from "../format";
-import { iconForCategory, paletteFor } from "../scenario";
+import { iconForCategory } from "../scenario";
 import AppIcon from "./AppIcon.vue";
 import AttributeChips from "./AttributeChips.vue";
 
@@ -29,51 +29,57 @@ const emit = defineEmits<{
   (event: "top", candidateId: string): void;
 }>();
 
-const palette = computed(() => paletteFor(props.candidate.category, props.candidate.name));
+const accents = [
+  { art: "#d8cde8", ink: "#6b5a80" },
+  { art: "#e3ac72", ink: "#8a6a4b" },
+  { art: "#c9dbc9", ink: "#456b49" },
+];
 
-const optionIcon = computed(() =>
-  iconForCategory(props.candidate.category, props.candidate.name),
-);
+const accent = computed(() => {
+  const key = `${props.candidate.category}${props.candidate.name}`;
+  let hash = 0;
+  for (let index = 0; index < key.length; index += 1) hash = (hash * 31 + key.charCodeAt(index)) % 997;
+  return accents[hash % accents.length];
+});
+
+const optionIcon = computed(() => iconForCategory(props.candidate.category, props.candidate.name));
 </script>
 
 <template>
   <article
-    class="dish"
+    class="xp-dish"
     :class="{
-      excluded: tone === 'excluded',
-      accepted: selectable && accepted,
-      istop: selectable && isTop,
-      selectable,
+      'xp-dish--select': selectable,
+      'is-selected': selectable && accepted,
+      'is-excluded': tone === 'excluded',
+      'is-top': selectable && isTop,
     }"
+    :style="{ '--xp-dish-art': accent.art, '--xp-dish-ink': accent.ink }"
     @click="selectable && emit('toggle', candidate.candidate_id)"
   >
-    <div class="dish-art" :style="{ '--dish-tint': palette.bg }">
-      <span class="option-glyph" :style="{ '--glyph-ink': palette.accent }">
-        <AppIcon :name="optionIcon" :size="30" />
-      </span>
+    <div class="xp-dish-art">
+      <span class="xp-dish-glyph"><AppIcon :name="optionIcon" :size="28" /></span>
+      <span v-if="badge" class="xp-dish-badge">{{ badge }}</span>
     </div>
-    <span v-if="selectable" class="dish-check" aria-hidden="true">
-      <AppIcon name="check" :size="14" />
-    </span>
-    <span v-if="badge" class="dish-badge">{{ badge }}</span>
-    <div class="dish-content">
-      <div class="dish-name">{{ candidate.name }}</div>
-      <div class="dish-footer">
-        <span class="dish-category">{{ candidate.category }}</span>
-        <span class="price">{{ yuan(candidate.cost_cents) }}</span>
-      </div>
+    <div class="xp-dish-body">
+      <span class="xp-dish-category">{{ candidate.category }}</span>
+      <div class="xp-dish-name">{{ candidate.name }}</div>
       <AttributeChips :attributes="candidate.attributes" compact :max="3" />
+      <div class="xp-dish-foot">
+        <span class="xp-dish-price">{{ yuan(candidate.cost_cents) }}</span>
+        <span class="xp-tag">{{ tone === "recommended" ? "推荐" : "候选" }}</span>
+      </div>
       <template v-if="selectable">
-        <label class="accept-line" @click.stop>
-          <input
-            type="checkbox"
-            :checked="accepted"
-            @change="emit('toggle', candidate.candidate_id)"
-          />
-          <span>这个我能接受</span>
-        </label>
-        <div class="top-choice" @click.stop>
-          <label :class="{ off: !accepted }">
+        <div class="xp-dish-actions">
+          <label class="xp-dish-check" @click.stop>
+            <input
+              type="checkbox"
+              :checked="accepted"
+              @change="emit('toggle', candidate.candidate_id)"
+            />
+            <span>这个我能接受</span>
+          </label>
+          <label class="xp-dish-top" :class="{ 'is-off': !accepted }" @click.stop>
             <input
               type="radio"
               name="top-choice"
@@ -81,7 +87,7 @@ const optionIcon = computed(() =>
               :disabled="!accepted"
               @change="emit('top', candidate.candidate_id)"
             />
-            <AppIcon name="star" :size="15" />
+            <AppIcon name="star" :size="13" />
             本轮最想要
           </label>
         </div>
