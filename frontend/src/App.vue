@@ -1,11 +1,26 @@
 <script setup lang="ts">
-import { computed, watch } from "vue";
+import { computed, defineAsyncComponent, watch } from "vue";
 import { useRoute } from "vue-router";
 import { showToast } from "vant";
 import AppIcon from "./components/AppIcon.vue";
+import ScrollProgress from "./components/ScrollProgress.vue";
+import StageMark from "./components/stage/StageMark.vue";
+import StageProgress from "./components/stage/StageProgress.vue";
+import StageReveal from "./components/stage/StageReveal.vue";
+import PointerFollower from "./components/stage/PointerFollower.vue";
+import TransitionOverlay from "./components/stage/TransitionOverlay.vue";
+import { useScrollStage } from "./composables/useScrollStage";
 import { loadSession, saveSession, session, sessionNotice } from "./session";
 
+const StageAtmosphere = defineAsyncComponent(() => import("./components/stage/StageAtmosphere.vue"));
+
 const route = useRoute();
+useScrollStage();
+
+const immersive = computed(() => {
+  const path = route.path;
+  return path === "/experience" || path.endsWith("/me/history") || path.endsWith("/result");
+});
 
 function retrySaveIdentity() {
   if (session.negotiationId !== null && session.current) saveSession(session.negotiationId, session.current);
@@ -49,10 +64,10 @@ const navItems = computed<NavItem[]>(() => {
   return items;
 });
 
-const currentKey = computed(() => String(route.name ?? ""));
-const currentLabel = computed(
-  () => navItems.value.find((item) => item.key === currentKey.value)?.label ?? "协商",
-);
+const currentKey = computed(() => {
+  const name = String(route.name ?? "");
+  return name === "boardClassic" ? "board" : name;
+});
 
 const member = computed(() => session.current);
 const inviteLink = computed(() => {
@@ -62,7 +77,6 @@ const inviteLink = computed(() => {
   return `${window.location.origin}/join/${id}/${invite}`;
 });
 
-// 移动端底栏第二格按角色直达：发起者→协商设置，成员→我的底线
 const secondaryNav = computed(() => {
   const id = negotiationId.value;
   if (id === null) return null;
@@ -84,77 +98,100 @@ async function copyInvite() {
 </script>
 
 <template>
-  <div v-if="sessionNotice.message" role="alert" class="offline-banner">
-    {{ sessionNotice.message }}
-    <button v-if="session.current" type="button" class="link-btn" @click="retrySaveIdentity">重试保存</button>
-    <router-link v-if="sessionNotice.rejoinUrl" :to="sessionNotice.rejoinUrl">重新加入</router-link>
-  </div>
-  <template v-if="negotiationId !== null">
-    <header class="stage-top">
-      <router-link to="/" class="brand" aria-label="和议，返回首页">
-        <div class="brandmark"><AppIcon name="chat" :size="20" /></div>
-        <div>
-          <div class="brand-name">和议</div>
-          <small>私密协商器</small>
-        </div>
+  <StageAtmosphere v-if="!immersive" />
+  <TransitionOverlay />
+  <PointerFollower />
+  <div class="xp-shell">
+    <ScrollProgress />
+    <StageProgress />
+    <StageReveal />
+    <div v-if="sessionNotice.message" role="alert" class="xp-offline">
+      <span>{{ sessionNotice.message }}</span>
+      <button v-if="session.current" type="button" class="xp-btn xp-btn--small" @click="retrySaveIdentity">
+        重试保存
+      </button>
+      <router-link v-if="sessionNotice.rejoinUrl" :to="sessionNotice.rejoinUrl" class="xp-btn xp-btn--small">
+        重新加入
       </router-link>
-      <nav class="stage-nav" aria-label="主要导航">
+    </div>
+
+    <template v-if="negotiationId !== null">
+      <header class="xp-header">
+        <router-link to="/" class="xp-brand" aria-label="和议，返回首页">
+          <StageMark />
+          <span>和议<small>HEYI</small></span>
+        </router-link>
+
+        <nav class="xp-nav" aria-label="主要导航">
+          <router-link
+            v-for="(item, index) in navItems"
+            :key="item.key"
+            :to="item.to"
+            :class="{ active: currentKey === item.key }"
+            :aria-current="currentKey === item.key ? 'page' : undefined"
+          >
+            <span>{{ String(index + 1).padStart(2, "0") }}</span>
+            {{ item.label }}
+          </router-link>
+        </nav>
+
+        <div class="xp-header-right">
+          <button
+            v-if="member?.role === 'initiator' && inviteLink"
+            type="button"
+            class="xp-btn xp-btn--small xp-btn--ghost"
+            @click="copyInvite"
+          >
+            邀请成员
+          </button>
+          <div v-if="member" class="xp-user">
+            <div class="xp-avatar" aria-hidden="true">{{ member.displayName.slice(0, 1) }}</div>
+            <span class="xp-user-name">
+              <b>{{ member.displayName }}</b>
+              <span>{{ member.role === "initiator" ? "发起者 · 同时参与作答" : "参与者" }}</span>
+            </span>
+          </div>
+          <router-link v-else to="/" class="xp-status">去加入 ↗</router-link>
+        </div>
+      </header>
+
+      <main id="main" class="xp-main" tabindex="-1">
+        <router-view v-slot="{ Component }">
+          <transition name="xp-route" mode="out-in">
+            <component :is="Component" :key="`${String(route.name)}-${route.params.id ?? ''}`" />
+          </transition>
+        </router-view>
+      </main>
+
+      <nav class="xp-bottom-nav" aria-label="移动端主要导航">
         <router-link
-          v-for="item in navItems"
+          v-for="item in navItems.filter((entry) => ['board', 'answer', 'history'].includes(entry.key))"
           :key="item.key"
           :to="item.to"
-          class="pill"
           :class="{ active: currentKey === item.key }"
-          :aria-current="currentKey === item.key ? 'page' : undefined"
         >
-          <AppIcon :name="item.icon" :size="15" />
+          <AppIcon :name="item.icon" />
           <span>{{ item.label }}</span>
         </router-link>
-      </nav>
-      <div class="stage-user">
-        <button
-          v-if="member?.role === 'initiator' && inviteLink"
-          type="button"
-          class="btn soft small"
-          @click="copyInvite"
+        <router-link :to="`/n/${negotiationId}/members`" :class="{ active: currentKey === 'members' }">
+          <AppIcon name="users" />
+          <span>成员</span>
+        </router-link>
+        <router-link
+          v-if="secondaryNav"
+          :to="secondaryNav.to"
+          :class="{ active: currentKey === secondaryNav.key }"
         >
-          <AppIcon name="users" :size="14" />
-          邀请成员
-        </button>
-        <div v-if="member" class="who">
-          <div class="avatar" aria-hidden="true">{{ member.displayName.slice(0, 1) }}</div>
-          <div class="who-t">
-            {{ member.displayName }}
-            <small>{{ member.role === "initiator" ? "发起者 · 同时参与作答" : "参与者" }}</small>
-          </div>
-        </div>
-        <router-link v-else to="/" class="link-btn">去加入</router-link>
-      </div>
-    </header>
-    <main id="main" class="stage-main" tabindex="-1">
-      <router-view :key="`${String(route.name)}-${route.params.id ?? ''}`" />
-    </main>
+          <AppIcon :name="secondaryNav.icon" />
+          <span>{{ secondaryNav.label }}</span>
+        </router-link>
+      </nav>
+    </template>
 
-    <nav class="bottom-nav" aria-label="移动端主要导航">
-      <router-link
-        v-for="item in navItems.filter((i) => ['board', 'answer', 'history'].includes(i.key))"
-        :key="item.key"
-        :to="item.to"
-        :class="{ active: currentKey === item.key }"
-      >
-        <AppIcon :name="item.icon" />
-        <span>{{ item.label }}</span>
-      </router-link>
-      <router-link
-        v-if="secondaryNav"
-        :to="secondaryNav.to"
-        :class="{ active: currentKey === secondaryNav.key }"
-      >
-        <AppIcon :name="secondaryNav.icon" />
-        <span>{{ secondaryNav.label }}</span>
-      </router-link>
-    </nav>
-  </template>
-
-  <router-view v-else :key="route.fullPath" />
+    <router-view v-else v-slot="{ Component }">
+      <transition name="xp-route" mode="out-in">
+        <component :is="Component" :key="route.fullPath" />
+      </transition>
+    </router-view>
+  </div>
 </template>

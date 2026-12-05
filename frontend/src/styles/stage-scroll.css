@@ -1,0 +1,134 @@
+/* ============================================================
+   Scroll stage: continuous, scroll-position-driven choreography.
+
+   Every element marked with `v-stage` receives these custom properties from
+   the shared rAF loop in composables/useScrollStage.ts:
+
+     --stage-enter    0 -> 1 as the element's top crosses the viewport
+     --stage-through  0 -> 1 across the element's full travel
+     --stage-off     -1 -> 1, element centre relative to viewport centre
+     data-stage      "before" | "in" | "after"
+
+   Rules below turn those values into motion. They are written so that a
+   block with no JavaScript still reads correctly: nothing here hides content
+   permanently, and the reduced-motion block at the end neutralises all of it.
+   ============================================================ */
+
+/* ---------- Continuous rise ---------- */
+.xp-stage-rise {
+  --stage-lift: calc((1 - var(--stage-enter, 1)) * 46px);
+  --stage-fade: clamp(0, calc(var(--stage-enter, 1) * 1.6 - 0.15), 1);
+  opacity: var(--stage-fade);
+  transform: translate3d(0, var(--stage-lift), 0);
+  will-change: transform, opacity;
+}
+
+/* ---------- Parallax drift ---------- */
+.xp-stage-parallax {
+  --stage-drift: calc(var(--stage-off, 0) * var(--stage-depth, 60px));
+  transform: translate3d(0, var(--stage-drift), 0);
+  will-change: transform;
+}
+
+/* ---------- Scale-through: grows as it crosses the viewport centre ---------- */
+.xp-stage-scale {
+  /* |off| without abs(): max(x, -x) */
+  --stage-abs: max(var(--stage-off, 0), calc(var(--stage-off, 0) * -1));
+  --stage-zoom: calc(0.92 + clamp(0, calc(1 - var(--stage-abs)), 1) * 0.08);
+  transform: scale(var(--stage-zoom));
+  will-change: transform;
+}
+
+/* ---------- Hairline that draws itself ---------- */
+.xp-stage-rule {
+  --stage-draw: clamp(0, calc(var(--stage-enter, 1) * 1.35 - 0.2), 1);
+  transform: scaleX(var(--stage-draw));
+  transform-origin: 0 50%;
+  will-change: transform;
+}
+
+/* ---------- Staggered children ----------
+   Each child reads the parent's enter value through a per-child offset, so a
+   list reveals item by item as the block scrolls in. */
+.xp-stage-stagger > * {
+  --stage-step: calc(var(--stage-enter, 1) * 1.9 - var(--stage-index, 0) * 0.16);
+  --stage-item: clamp(0, var(--stage-step), 1);
+  opacity: var(--stage-item);
+  transform: translate3d(0, calc((1 - var(--stage-item)) * 34px), 0);
+  will-change: transform, opacity;
+}
+
+.xp-stage-stagger > *:nth-child(1) { --stage-index: 0; }
+.xp-stage-stagger > *:nth-child(2) { --stage-index: 1; }
+.xp-stage-stagger > *:nth-child(3) { --stage-index: 2; }
+.xp-stage-stagger > *:nth-child(4) { --stage-index: 3; }
+.xp-stage-stagger > *:nth-child(5) { --stage-index: 4; }
+.xp-stage-stagger > *:nth-child(6) { --stage-index: 5; }
+.xp-stage-stagger > *:nth-child(7) { --stage-index: 6; }
+.xp-stage-stagger > *:nth-child(8) { --stage-index: 7; }
+.xp-stage-stagger > *:nth-child(n + 9) { --stage-index: 8; }
+
+/* ---------- Velocity feedback ----------
+   Reads the document-level values written by the engine, so any element can
+   react to how fast the page is being scrolled. */
+.xp-stage-velocity-skew {
+  --stage-skew: calc(var(--stage-velocity, 0) * 2.4deg);
+  transform: skewY(var(--stage-skew));
+  will-change: transform;
+}
+
+.xp-stage-velocity-blur {
+  --stage-blur: calc(var(--stage-speed, 0) * 3px);
+  filter: blur(var(--stage-blur));
+}
+
+/* ---------- Pinned section ----------
+   A tall section whose inner stage stays pinned while the scroll distance is
+   consumed. `--stage-through` then drives the inner choreography. */
+.xp-pin {
+  position: relative;
+  height: calc(100svh * var(--pin-length, 1.6));
+}
+
+.xp-pin-stage {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100svh;
+  overflow: hidden;
+}
+
+/* ---------- Chapter rail: active node follows scroll ---------- */
+.xp-chapter-node {
+  transition:
+    color 0.3s ease,
+    opacity 0.3s ease;
+}
+
+/* ---------- Reduced motion: everything readable, nothing moving ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .xp-stage-rise,
+  .xp-stage-parallax,
+  .xp-stage-scale,
+  .xp-stage-rule,
+  .xp-stage-stagger > *,
+  .xp-stage-velocity-skew,
+  .xp-stage-velocity-blur {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    will-change: auto;
+  }
+
+  .xp-pin {
+    height: auto;
+  }
+
+  .xp-pin-stage {
+    position: relative;
+    top: auto;
+    min-height: 0;
+  }
+}

@@ -3,10 +3,17 @@ import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { showConfirmDialog, showToast } from "vant";
 import AppIcon from "../components/AppIcon.vue";
+import AttributeChips from "../components/AttributeChips.vue";
 import CandidateCard from "../components/CandidateCard.vue";
+import XpCardDeck from "../components/deck/XpCardDeck.vue";
+import XpPageState from "../components/XpPageState.vue";
+import XpPrivateBadge from "../components/XpPrivateBadge.vue";
+import { useMotionPreference } from "../composables/useMotionPreference";
 import { api, errorMessage } from "../api";
 import { statusLabel, yuan } from "../format";
 import { useNegotiationState } from "../useNegotiationState";
+import type { Candidate } from "../types";
+import type { XpCardDeckItem } from "../components/deck/types";
 
 
 const route = useRoute();
@@ -31,6 +38,34 @@ const inConfirmWindow = computed(
   () => !!pub.value && ["PRIVATE_CONFIRM", "BEST_EFFORT"].includes(pub.value.status),
 );
 const decision = computed(() => me.value?.confirmation?.decision ?? null);
+const staleConfirmation = computed(
+  () =>
+    !!me.value?.confirmation &&
+    !!recommendation.value &&
+    me.value.confirmation.result_version !== recommendation.value.result_version,
+);
+const currentDecision = computed(() => {
+  const confirmation = me.value?.confirmation;
+  if (!confirmation || !recommendation.value) return null;
+  return confirmation.result_version === recommendation.value.result_version
+    ? confirmation.decision
+    : null;
+});
+
+interface ConfirmDeckItem extends XpCardDeckItem {
+  candidate: Candidate;
+}
+
+const deckItems = computed<ConfirmDeckItem[]>(() =>
+  resultCandidates.value.map((candidate) => ({
+    cardKey: candidate.candidate_id,
+    title: candidate.name,
+    candidate,
+  })),
+);
+
+const { capability } = useMotionPreference();
+const reduced = computed(() => capability.value.reduced);
 
 async function refresh() {
   await refreshState();
@@ -107,153 +142,232 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="action-page">
-    <div v-if="loading" class="panel empty-state"><p>正在读取待确认方案…</p></div>
+  <XpPageState v-if="loading" state="loading" description="正在读取待确认方案…" />
 
-    <div v-else-if="!token" class="panel empty-state">
-      <div class="empty-icon"><AppIcon name="lock" :size="22" /></div>
-      <h3>需要你的独立参与入口</h3>
-      <p>请使用邀请链接加入后，再作出私下确认。</p>
-      <router-link to="/" class="btn soft mt16">返回首页</router-link>
+  <XpPageState
+    v-else-if="!token"
+    state="unauth"
+    description="请使用邀请链接加入后，再作出私下确认。"
+    action-label="返回首页"
+    action-to="/"
+  />
+
+  <XpPageState
+    v-else-if="error && !pub"
+    state="error"
+    :description="error"
+    @retry="refresh"
+  />
+
+  <div v-else-if="pub && me" class="xp-page xp-confirm">
+    <div class="xp-head">
+      <XpPrivateBadge text="明确表态 · 不默认同意" icon="shield" />
+      <h1 class="xp-title xp-mt-16">方案稳定了，<em>想听听你的确认</em>。</h1>
+      <p class="xp-lede xp-mt-16">稳定不代表同意。只有当前参与成员针对同一版本明确接受，才标记为当前参与成员已确认。</p>
     </div>
 
-    <div v-else-if="error && !pub" class="panel empty-state">
-      <div class="empty-icon"><AppIcon name="warning" :size="22" /></div>
-      <h3>暂时无法读取</h3>
-      <p>{{ error }}</p>
-      <button type="button" class="btn soft mt16" @click="refresh">重试</button>
-    </div>
+    <XpPageState
+      v-if="!recommendation"
+      state="empty"
+      title="还没有可确认的方案"
+      :description="`当前状态为「${statusLabel(pub.status)}」。方案形成后会在这里请求你的确认。`"
+    >
+      <router-link :to="`/n/${id}`" class="xp-btn">回到公共看板</router-link>
+    </XpPageState>
 
-    <template v-else-if="pub && me">
-      <div class="page-intro">
-        <span class="private-label"><AppIcon name="shield" :size="14" /> 明确表态，不默认同意</span>
-        <h1>方案稳定了，想听听你的确认。</h1>
-        <p>稳定不代表同意。只有当前参与成员针对同一版本明确接受，才标记为当前参与成员已确认。</p>
-      </div>
-
-      <section v-if="!recommendation" class="panel empty-state">
-        <div class="empty-icon"><AppIcon name="clock" :size="22" /></div>
-        <h3>还没有可确认的方案</h3>
-        <p>当前状态为「{{ statusLabel(pub.status) }}」。方案形成后会在这里请求你的确认。</p>
-        <router-link :to="`/n/${id}`" class="btn soft mt16">回到公共看板</router-link>
-      </section>
-
-      <template v-else>
-        <section class="panel">
-          <div class="between panel-header">
-            <div>
-              <h2>{{ pub.title }}</h2>
-              <p class="hint mt8">方案版本 v{{ recommendation.result_version }} · 第 {{ pub.round_no }} 轮后</p>
-            </div>
-            <span class="badge amber">{{ statusLabel(pub.status) }}</span>
+    <template v-else>
+      <section class="xp-panel">
+        <div class="xp-panel-head">
+          <div>
+            <span class="xp-kicker">PROPOSAL V{{ recommendation.result_version }}</span>
+            <h2 class="xp-mt-8">{{ pub.title }}</h2>
+            <p>方案版本 v{{ recommendation.result_version }} · 第 {{ pub.round_no }} 轮后</p>
           </div>
+          <span class="xp-tag xp-tag--peach">{{ statusLabel(pub.status) }}</span>
+        </div>
 
-          <div class="summary">
-            <div class="metric">
-              <div class="metric-label"><AppIcon name="wallet" :size="15" /> 总费用</div>
-              <div class="metric-value">
-                ¥{{ yuan(recommendation.total_cost_cents) }}
-                <small>/ ¥{{ yuan(pub.conditions.budget_cents) }}</small>
-              </div>
-              <p class="metric-desc">
-                <template v-if="remaining !== null">
-                  预算内，还余 <span class="green">¥{{ yuan(remaining) }}</span>
-                </template>
+        <div class="xp-metrics">
+          <div class="xp-metric">
+            <div class="xp-metric-label"><AppIcon name="wallet" :size="15" /> 总费用</div>
+            <div class="xp-metric-value">
+              ¥{{ yuan(recommendation.total_cost_cents) }}
+              <small>/ ¥{{ yuan(pub.conditions.budget_cents) }}</small>
+            </div>
+            <p class="xp-metric-desc">
+              <template v-if="remaining !== null">
+                预算内，还余 <span class="xp-mint-text">¥{{ yuan(remaining) }}</span>
+              </template>
+            </p>
+          </div>
+          <div class="xp-metric">
+            <div class="xp-metric-label"><AppIcon name="plate" :size="15" /> 组合数量</div>
+            <div class="xp-metric-value">
+              {{ recommendation.candidate_ids.length }}
+              <small>/ {{ pub.conditions.exact_count }}</small>
+            </div>
+            <p class="xp-metric-desc">{{ recommendation.source === "optimal" ? "最优推荐" : "可行推荐" }}</p>
+          </div>
+          <div class="xp-metric">
+            <div class="xp-metric-label"><AppIcon name="users" :size="15" /> 确认方式</div>
+            <div class="xp-metric-value" style="font-size: 16px">逐人明确接受</div>
+            <p class="xp-metric-desc">离开页面或超时不视为同意</p>
+          </div>
+        </div>
+
+        <XpCardDeck
+          class="xp-mt-24"
+          :items="deckItems"
+          :reduced="reduced"
+          :max-cards="6"
+          label="本版方案候选卡组"
+        >
+          <template #card="{ item, isFront }">
+            <CandidateCard v-if="isFront" :candidate="item.candidate" badge="本版方案" />
+            <div v-else class="xp-confirm-card-back">
+              <span class="xp-confirm-card-kicker">PUBLIC PLAN · V{{ recommendation.result_version }}</span>
+              <h3>{{ item.candidate.name }}</h3>
+              <p class="xp-confirm-card-meta">
+                {{ item.candidate.category }} · {{ yuan(item.candidate.cost_cents) }}
+              </p>
+              <AttributeChips :attributes="item.candidate.attributes" show-source dark />
+              <p class="xp-confirm-card-note">
+                仅展示公共方案字段，不含成员个人回答、理由或底线来源。
               </p>
             </div>
-            <div class="metric">
-              <div class="metric-label"><AppIcon name="plate" :size="15" /> 组合数量</div>
-              <div class="metric-value">
-                {{ recommendation.candidate_ids.length }}
-                <small>/ {{ pub.conditions.exact_count }}</small>
-              </div>
-              <p class="metric-desc">{{ recommendation.source === "optimal" ? "最优推荐" : "可行推荐" }}</p>
-            </div>
-            <div class="metric">
-              <div class="metric-label"><AppIcon name="users" :size="15" /> 确认方式</div>
-              <div class="metric-value" style="font-size: 16px">逐人明确接受</div>
-              <p class="metric-desc">离开页面或超时不视为同意</p>
-            </div>
-          </div>
+          </template>
+        </XpCardDeck>
 
-          <div class="dish-grid mt24">
-            <CandidateCard
-              v-for="candidate in resultCandidates"
-              :key="candidate.candidate_id"
-              :candidate="candidate"
-              badge="本版方案"
-            />
+        <div class="xp-review xp-mt-16">
+          <div class="xp-review-row">
+            <span>总预算</span><strong>不超过 ¥{{ yuan(pub.conditions.budget_cents) }}</strong>
           </div>
-
-          <div class="receipt-list mt16">
-            <div class="receipt-item">
-              <span>总预算</span><strong>不超过 ¥{{ yuan(pub.conditions.budget_cents) }}</strong>
-            </div>
-            <div class="receipt-item">
-              <span>目标数量</span><strong>{{ pub.conditions.exact_count }} 项</strong>
-            </div>
-            <div class="receipt-item">
-              <span>公共条件版本</span><strong>v{{ pub.conditions.condition_version }}</strong>
-            </div>
+          <div class="xp-review-row">
+            <span>目标数量</span><strong>{{ pub.conditions.exact_count }} 项</strong>
           </div>
-
-          <div v-if="me.confirmation" class="notice mt16" :class="{ amber: me.confirmation.decision === 'reject' }">
-            <AppIcon name="info" :size="15" />
-            <span v-if="me.confirmation.decision === 'accept'">
-              你已接受方案 v{{ me.confirmation.result_version }}，等待其他成员明确表态。
-            </span>
-            <span v-else>
-              你已针对方案 v{{ me.confirmation.result_version }} 提出顾虑，等待发起者处理。
-            </span>
+          <div class="xp-review-row">
+            <span>公共条件版本</span><strong>v{{ pub.conditions.condition_version }}</strong>
           </div>
+        </div>
 
-          <div v-if="pub.status === 'CONCERN_COLLECTING' && me.confirmation?.decision === 'accept'" class="notice amber mt16">
-            <AppIcon name="chat" :size="15" />
-            <span>已有成员提出顾虑，发起者正在处理。你的接受记录会保留；若方案调整，需要重新确认。</span>
+        <div v-if="staleConfirmation" class="xp-note xp-note--warn xp-mt-16">
+          <AppIcon name="info" :size="15" />
+          <span>
+            你对方案 v{{ me.confirmation?.result_version }} 的表态已因版本更新失效，
+            请针对当前 v{{ recommendation.result_version }} 重新确认。
+          </span>
+        </div>
+
+        <div
+          v-if="me.confirmation && !staleConfirmation"
+          class="xp-note xp-mt-16"
+          :class="{ 'xp-note--warn': me.confirmation.decision === 'reject' }"
+        >
+          <AppIcon name="info" :size="15" />
+          <span v-if="me.confirmation.decision === 'accept'">
+            你已接受方案 v{{ me.confirmation.result_version }}，等待其他成员明确表态。
+          </span>
+          <span v-else>
+            你已针对方案 v{{ me.confirmation.result_version }} 提出顾虑，等待发起者处理。
+          </span>
+        </div>
+
+        <div v-if="pub.status === 'CONCERN_COLLECTING' && me.confirmation?.decision === 'accept'" class="xp-note xp-note--warn xp-mt-16">
+          <AppIcon name="chat" :size="15" />
+          <span>已有成员提出顾虑，发起者正在处理。你的接受记录会保留；若方案调整，需要重新确认。</span>
+        </div>
+
+        <div v-if="pub.status === 'CONCERN_COLLECTING' && !me.confirmation" class="xp-note xp-note--warn xp-mt-16">
+          <AppIcon name="chat" :size="15" />
+          <span>本版本已暂停确认，发起者正在处理其他成员的补充顾虑。处理完成后会重新请求确认。</span>
+        </div>
+
+        <div v-if="error" class="xp-error xp-mt-16" role="alert">{{ error }}</div>
+
+        <div class="xp-confirm-actions">
+          <button
+            type="button"
+            class="xp-btn xp-btn--solid"
+            :disabled="!inConfirmWindow || currentDecision === 'accept' || busy"
+            @click="accept"
+          >
+            <AppIcon name="check" :size="16" />
+            {{ currentDecision === "accept" ? "已接受当前版本" : "我接受这个组合" }}
+          </button>
+          <button
+            type="button"
+            class="xp-btn"
+            :disabled="(!inConfirmWindow && currentDecision !== 'reject') || currentDecision === 'accept' || busy"
+            @click="raiseConcern"
+          >
+            <AppIcon name="chat" :size="16" />
+            {{ currentDecision === "reject" ? "补充我的顾虑" : "我还有顾虑" }}
+          </button>
+        </div>
+        <p class="xp-hint xp-mt-16" style="text-align: center">
+          两个动作都必须由你主动选择。页面不会预选接受，也不会把停留时长当作同意。
+        </p>
+      </section>
+
+      <section v-if="pub.status === 'FINALIZED'" class="xp-panel xp-mt-16">
+        <div class="xp-between xp-wrap">
+          <div>
+            <span class="xp-kicker">RESOLVED</span>
+            <h2 class="xp-mt-8">当前参与成员已确认</h2>
+            <p class="xp-hint xp-mt-8">当前参与成员都接受了方案 v{{ recommendation.result_version }}。</p>
           </div>
-
-          <div v-if="pub.status === 'CONCERN_COLLECTING' && !me.confirmation" class="notice amber mt16">
-            <AppIcon name="chat" :size="15" />
-            <span>本版本已暂停确认，发起者正在处理其他成员的补充顾虑。处理完成后会重新请求确认。</span>
-          </div>
-
-          <div v-if="error" class="error-box" role="alert">{{ error }}</div>
-
-          <div class="confirm-actions mt24">
-            <button
-              type="button"
-              class="btn primary full"
-              :disabled="!inConfirmWindow || decision === 'accept' || busy"
-              @click="accept"
-            >
-              <AppIcon name="check" :size="16" />
-              {{ decision === "accept" ? "已接受当前版本" : "我接受这个组合" }}
-            </button>
-            <button
-              type="button"
-              class="btn soft full"
-              :disabled="(!inConfirmWindow && decision !== 'reject') || decision === 'accept' || busy"
-              @click="raiseConcern"
-            >
-              <AppIcon name="chat" :size="16" />
-              {{ decision === "reject" ? "补充我的顾虑" : "我还有顾虑" }}
-            </button>
-          </div>
-          <p class="hint mt16" style="text-align: center">
-            两个动作都必须由你主动选择。页面不会预选接受，也不会把停留时长当作同意。
-          </p>
-        </section>
-
-        <section v-if="pub.status === 'FINALIZED'" class="panel mt16">
-          <div class="between">
-            <div>
-              <h3>当前参与成员已确认</h3>
-              <p class="hint mt8">当前参与成员都接受了方案 v{{ recommendation.result_version }}。</p>
-            </div>
-            <router-link :to="`/n/${id}/result`" class="btn primary">查看最终方案</router-link>
-          </div>
-        </section>
-      </template>
+          <router-link :to="`/n/${id}/result`" class="xp-btn xp-btn--solid">查看最终方案</router-link>
+        </div>
+      </section>
     </template>
   </div>
 </template>
+<style scoped>
+.xp-confirm-card-back {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 330px;
+}
+
+.xp-confirm-card-kicker {
+  color: var(--xp-lilac);
+  font-family: var(--xp-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+
+.xp-confirm-card-back h3 {
+  margin: 0;
+  color: var(--xp-ink-strong);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.xp-confirm-card-meta {
+  margin: 0;
+  color: var(--xp-muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.xp-confirm-card-back .xp-attr-row {
+  margin-top: 4px;
+}
+
+.xp-confirm-card-note {
+  margin: auto 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--xp-line);
+  color: var(--xp-faint);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+@media (max-width: 640px) {
+  .xp-confirm-card-back {
+    min-height: 300px;
+  }
+}
+</style>
