@@ -1,0 +1,31 @@
+{
+  "request": {
+    "text": "我晚上不能熬夜，希望安静"
+  },
+  "response": {
+    "needs_clarification": true,
+    "questions": [
+      {
+        "issue_key": "rest_schedule",
+        "question": "您希望约定的是安静时间、关灯时间，还是仅记录个人休息时间？",
+        "options": ["约定安静时间", "约定关灯时间", "只记录个人休息时间"]
+      }
+    ],
+    "draft_requirements": [
+      {
+        "issue_key": "rest_schedule",
+        "scope": "personal",
+        "strength": "soft",
+        "operator": "text",
+        "value": { "text": "我晚上不能熬夜，希望安静" },
+        "share_scope": "private",
+        "source": "template"
+      }
+    ],
+    "source": "template",
+    "degraded": true,
+    "degraded_reason": "template_fallback",
+    "requires_confirmation": true,
+    "trace_id": "0f5f2b4c9a8e4f80a3f0d1e7c2b6a9d4"
+  }
+}

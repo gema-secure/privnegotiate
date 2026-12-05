@@ -1,0 +1,57 @@
+{
+  "summary": {
+    "checked_at": "2026-12-01T07:28:25.899140+00:00",
+    "base_url": "https://api.deepseek.com/v1",
+    "api_key": "<redacted>",
+    "vision_model": "qwen2.5-vl-72b-instruct",
+    "text_model": "deepseek-chat",
+    "llm_text_enabled": true
+  },
+  "probes": [
+    {
+      "probe": "text",
+      "model": "deepseek-chat",
+      "status": "pass",
+      "http_status": 200,
+      "latency_ms": 1086,
+      "total_tokens": 29,
+      "output_preview": "会议器",
+      "error": null
+    },
+    {
+      "probe": "bottomline_parse",
+      "model": "deepseek-chat",
+      "status": "pass",
+      "latency_ms": 842,
+      "needs_form": false,
+      "reason": null,
+      "proposals": [
+        {
+          "kind": "require_count",
+          "candidate_ids": [],
+          "category": "荤菜",
+          "min_count": 1,
+          "display_text": "至少 1 项本人可参与的「荤菜」"
+        }
+      ]
+    },
+    {
+      "probe": "requirements_parse",
+      "model": "deepseek-chat",
+      "status": "pass",
+      "latency_ms": 1319,
+      "needs_clarification": true,
+      "question_count": 1,
+      "draft_count": 1,
+      "source": "llm",
+      "degraded": false,
+      "degraded_reason": null,
+      "trace_id": "2723481e90f84896bfd4a2a00042d95b"
+    },
+    {
+      "probe": "vision",
+      "status": "skipped",
+      "reason": "未传 --image，视觉链路未验证；请用一张真实菜单截图重跑"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.deps import current_member, require_negotiation
 from app.db.session import get_db
 from app.engine.attributes import correct_candidate_attributes
+from app.engine.closing import begin_round_close, commit_round, run_round_computation
 from app.engine.projection import build_public_view
 from app.engine.setup import create_negotiation, invite_token, join_negotiation
 from app.models.business import Member
@@ -30,6 +31,13 @@ def create(
     invite = invite_token(negotiation.id)
     return CreatedNegotiationView(
         negotiation_id=negotiation.id,
+        scenario_key=negotiation.scenario_key,
+        scenario_version=negotiation.scenario_version,
+        status=negotiation.status,
+        candidate_source=negotiation.candidate_source,
+        candidate_version=negotiation.candidate_version,
+        requirements_version=negotiation.requirements_version,
+        input_revision=negotiation.input_revision,
         member_id=member.id,
         member_token=token,
         invite_token=invite,
@@ -80,5 +88,14 @@ def correct_attributes(
     db: Session = Depends(get_db),
 ) -> PublicNegotiationView:
     negotiation = require_negotiation(db, negotiation_id)
-    correct_candidate_attributes(db, negotiation, candidate_id, command, member)
+    previous_status = negotiation.status
+    _, fact_changed = correct_candidate_attributes(
+        db, negotiation, candidate_id, command, member
+    )
+    if fact_changed and previous_status in {"PRIVATE_CONFIRM", "BEST_EFFORT"}:
+        snapshot = begin_round_close(
+            db, negotiation, member, attribute_refresh=True
+        )
+        computation = run_round_computation(snapshot)
+        commit_round(db, snapshot, computation)
     return build_public_view(db, negotiation)

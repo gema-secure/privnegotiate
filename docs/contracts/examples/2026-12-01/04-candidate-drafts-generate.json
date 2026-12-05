@@ -1,0 +1,37 @@
+{
+  "request": {
+    "drafts": [],
+    "generate": true,
+    "context": {},
+    "request_id": "req-drafts-0001",
+    "expected_input_revision": 2
+  },
+  "response": {
+    "negotiation_id": 41,
+    "candidate_version": 0,
+    "input_revision": 3,
+    "drafts": [
+      {
+        "draft_id": 11,
+        "name": "协议 A：23:00 后安静、耳机交流、主灯关闭后保留台灯",
+        "attributes": {
+          "quiet_after": 300,
+          "main_light_off_at": 330,
+          "headphones_required_after": 300,
+          "late_activity_allowed": false
+        },
+        "cost_cents": 0,
+        "cost_status": "free",
+        "source": "template",
+        "source_note": "模板协议草案，需成员确认",
+        "requires_confirmation": true,
+        "degraded": true,
+        "degraded_reason": "template_fallback",
+        "trace_id": "6d0c2e4f5a7b4c8d9e1f203142536475",
+        "shared": true,
+        "status": "draft",
+        "mine": true
+      }
+    ]
+  }
+}

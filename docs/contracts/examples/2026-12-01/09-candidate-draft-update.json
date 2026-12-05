@@ -1,0 +1,34 @@
+{
+  "request": {
+    "name": "协议 A：23:00 后安静",
+    "attributes": {
+      "quiet_after": 300,
+      "headphones_required_after": 300
+    },
+    "cost_status": "free",
+    "cost_cents": 0,
+    "source_note": "成员已核实",
+    "shared": true,
+    "request_id": "req-draft-edit-0001",
+    "expected_input_revision": 3
+  },
+  "response": {
+    "draft_id": 11,
+    "name": "协议 A：23:00 后安静",
+    "attributes": {
+      "quiet_after": 300,
+      "headphones_required_after": 300
+    },
+    "cost_cents": 0,
+    "cost_status": "free",
+    "source": "template",
+    "source_note": "成员已核实",
+    "requires_confirmation": true,
+    "degraded": true,
+    "degraded_reason": "template_fallback",
+    "trace_id": "6d0c2e4f5a7b4c8d9e1f203142536475",
+    "shared": true,
+    "status": "draft",
+    "mine": true
+  }
+}

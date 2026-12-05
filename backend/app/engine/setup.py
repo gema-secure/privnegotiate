@@ -16,6 +16,7 @@ from app.engine.events import append_event
 from app.engine.state import conflict, forbidden, invalid, not_found
 from app.models.business import Candidate, CandidateAttribute, Member, Negotiation
 from app.schemas.commands import NegotiationStatus
+from app.scenarios import scenario_pack
 
 DEFAULT_CONFIG: dict = {
     "lam": 0.25,
@@ -65,9 +66,18 @@ def create_negotiation(db: Session, command) -> tuple[Negotiation, Member, str]:
             "MEMBER_COUNT_TOO_LARGE",
             f"小组成员不能超过 {settings.max_members} 人",
         )
+    scenario = scenario_pack(command.scenario)
+    preparing = not command.candidates
     negotiation = Negotiation(
         title=command.title,
-        status=NegotiationStatus.COLLECTING_BOTTOMLINE.value,
+        status=(
+            NegotiationStatus.PREPARING.value
+            if preparing
+            else NegotiationStatus.COLLECTING_BOTTOMLINE.value
+        ),
+        scenario_key=scenario.key,
+        scenario_version=scenario.version,
+        domain_config=dict(scenario.domain_config),
         exact_count=command.exact_count,
         budget_cents=command.budget_cents,
         round_limit=command.round_limit,
@@ -141,10 +151,13 @@ def create_negotiation(db: Session, command) -> tuple[Negotiation, Member, str]:
         {
             "title": command.title,
             "candidate_count": len(command.candidates),
+            "candidate_source": command.candidate_source.value,
             "budget_cents": command.budget_cents,
             "exact_count": command.exact_count,
             "round_limit": command.round_limit,
             "member_count": member_count,
+            "scenario_key": scenario.key,
+            "scenario_version": scenario.version,
         },
         actor_member_id=owner.id,
     )
@@ -166,7 +179,7 @@ def join_negotiation(db: Session, negotiation_id: int, command) -> tuple[Member,
         raise conflict("NEGOTIATION_CLOSED", "协商已结束，不能加入")
 
     if (negotiation.membership_frozen or negotiation.round_no > 0
-            or negotiation.status not in {"CREATED", "COLLECTING_BOTTOMLINE", "INFEASIBLE", "ADJUSTING", "RETRY_OR_REVIEW"}):
+            or negotiation.status not in {"CREATED", "PREPARING", "COLLECTING_BOTTOMLINE", "INFEASIBLE", "ADJUSTING", "RETRY_OR_REVIEW"}):
         raise conflict("MEMBERSHIP_FROZEN", "首次开轮后不能新增或替换成员")
 
     active = db.scalar(

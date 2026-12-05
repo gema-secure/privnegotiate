@@ -85,7 +85,36 @@ def frozen_grid() -> tuple[Scenario, ...]:
         Scenario("cond_tight_budget", replace(base, budget_slack_cents=500)),
         Scenario("cond_pair_bonus_0_2", replace(base, pair_bonus=0.2)),
     )
-    return sizes + large_sizes + conditions
+    # 对抗场景：专用于寻找失效边界，不作为产品能力声明。
+    # 这些场景在真实小组里出现概率低但并非不会发生，必须知道系统会怎么表现。
+    adversarial = (
+        Scenario(
+            "adv_disjoint_d4n24",
+            InstanceParams(members=4, candidates=24, exact_count=2, correlation="disjoint"),
+        ),
+        Scenario(
+            "adv_disjoint_d8n24",
+            InstanceParams(members=8, candidates=24, exact_count=2, correlation="disjoint"),
+        ),
+        Scenario("adv_optout_30", replace(base, opt_out_rate=0.30)),
+        Scenario(
+            "adv_infeasible",
+            replace(base, budget_slack_cents=-100),
+            skip_rate=0.0,
+        ),
+        Scenario(
+            "adv_hostile_mix",
+            InstanceParams(
+                members=8,
+                candidates=24,
+                exact_count=3,
+                correlation="disjoint",
+                opt_out_rate=0.2,
+                budget_slack_cents=0,
+            ),
+        ),
+    )
+    return sizes + large_sizes + conditions + adversarial
 
 
 def _parse_seeds(raw: str) -> list[int]:

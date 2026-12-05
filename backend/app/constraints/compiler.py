@@ -33,6 +33,9 @@ class LinearRow:
     upper: int | None
     uncertain_indices: tuple[int, ...] = ()
     """属性未知但未被排除的候选下标；它们计入可行域，但需要待确认。"""
+    constraint_id: str | None = None
+    owner_member_id: int | None = None
+    attribute_keys: tuple[str, ...] = ()
 
     def count(self, indices: Iterable[int]) -> int:
         return sum(self.coefficients[index] for index in indices)
@@ -179,6 +182,44 @@ def pending_for_requirement(
     )
 
 
+def pending_for_selection(
+    model: ConstraintModel, candidate_ids: Iterable[str]
+) -> tuple[PendingAttributeCheck, ...]:
+    selected = frozenset(model.selection_indices(candidate_ids))
+    checks: list[PendingAttributeCheck] = []
+    for row in model.rows:
+        if (
+            row.constraint_id is None
+            or row.owner_member_id is None
+            or row.lower is None
+        ):
+            continue
+        uncertain = tuple(index for index in row.uncertain_indices if index in selected)
+        if not uncertain:
+            continue
+        confirmed = sum(
+            row.coefficients[index]
+            for index in selected
+            if index not in row.uncertain_indices
+        )
+        if confirmed >= row.lower:
+            continue
+        checks.append(
+            PendingAttributeCheck(
+                constraint_id=row.constraint_id,
+                owner_member_id=row.owner_member_id,
+                category=None,
+                attribute_keys=row.attribute_keys,
+                required_count=row.lower,
+                confirmed_count=confirmed,
+                unconfirmed_candidate_ids=tuple(
+                    sorted(model.candidate_ids[index] for index in uncertain)
+                ),
+            )
+        )
+    return tuple(checks)
+
+
 def _row_coefficients(
     model_candidates: Sequence[Candidate],
     *,
@@ -297,6 +338,9 @@ def compile_constraints(
                     lower=constraint.min_count,
                     upper=None,
                     uncertain_indices=uncertain,
+                    constraint_id=constraint.constraint_id,
+                    owner_member_id=constraint.owner_member_id,
+                    attribute_keys=tuple(sorted(constraint.attributes)),
                 )
             )
             check = pending_for_requirement(

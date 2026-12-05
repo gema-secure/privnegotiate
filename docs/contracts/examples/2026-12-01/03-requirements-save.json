@@ -1,0 +1,36 @@
+{
+  "request": {
+    "requirements": [
+      {
+        "issue_key": "quiet_after",
+        "scope": "personal",
+        "strength": "hard",
+        "operator": "lte",
+        "value": { "value": 300 },
+        "share_scope": "private",
+        "source": "manual"
+      }
+    ],
+    "request_id": "req-requirements-0001",
+    "expected_input_revision": 1
+  },
+  "response": {
+    "negotiation_id": 41,
+    "requirements_version": 2,
+    "input_revision": 2,
+    "requirements": [
+      {
+        "requirement_id": 17,
+        "issue_key": "quiet_after",
+        "scope": "personal",
+        "strength": "hard",
+        "operator": "lte",
+        "value": { "value": 300 },
+        "status": "confirmed",
+        "share_scope": "private",
+        "source": "manual",
+        "version": 2
+      }
+    ]
+  }
+}

@@ -12,6 +12,7 @@ from app.api.membership import router as membership_router
 from app.api.me import router as me_router
 from app.api.menu import router as menu_router
 from app.api.negotiations import router as negotiations_router
+from app.api.preparation import router as preparation_router
 from app.api.rounds import router as rounds_router
 from app.core.config import settings
 from app.engine.state import EngineError
@@ -29,6 +30,7 @@ app.add_middleware(MenuBodyLimit, max_bytes=4 * ((settings.menu_image_max_bytes 
 
 app.include_router(health_router)
 app.include_router(negotiations_router)
+app.include_router(preparation_router)
 app.include_router(me_router)
 app.include_router(membership_router)
 app.include_router(rounds_router)

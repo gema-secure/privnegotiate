@@ -3,9 +3,16 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AliasChoices,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 Cents = Annotated[int, Field(ge=0, le=100_000_000)]
 CandidateId = Annotated[
@@ -13,6 +20,9 @@ CandidateId = Annotated[
 ]
 RequestId = Annotated[
     str, Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+]
+ScenarioKey = Literal[
+    "dining", "dorm", "travel", "outing", "team_building", "generic"
 ]
 
 
@@ -22,6 +32,7 @@ class StrictModel(BaseModel):
 
 class NegotiationStatus(str, Enum):
     CREATED = "CREATED"
+    PREPARING = "PREPARING"
     COLLECTING_BOTTOMLINE = "COLLECTING_BOTTOMLINE"
     CHECKING_FEASIBILITY = "CHECKING_FEASIBILITY"
     INFEASIBLE = "INFEASIBLE"
@@ -42,6 +53,12 @@ class NegotiationStatus(str, Enum):
 
 class AlgorithmProfile(str, Enum):
     MEAN_FAIR_V1 = "mean_fair_v1"
+
+
+class CandidateSource(str, Enum):
+    PROVIDED = "provided"
+    ELICITED = "elicited"
+    AI = "ai"
 
 
 class CandidateAttributeState(str, Enum):
@@ -91,9 +108,14 @@ class CandidateInput(StrictModel):
 class CreateNegotiationCommand(StrictModel):
     title: str = Field(min_length=1, max_length=120)
     initiator_name: str = Field(min_length=1, max_length=32)
+    scenario: ScenarioKey = Field(
+        default="dining",
+        validation_alias=AliasChoices("scenario", "scenario_key"),
+    )
+    candidate_source: CandidateSource = CandidateSource.PROVIDED
     member_count: int = Field(default=3, ge=3)
     """声明的小组人数；低于 3 人拒绝创建，上限由服务端 max_members 约束。"""
-    candidates: list[CandidateInput] = Field(min_length=13, max_length=30)
+    candidates: list[CandidateInput] = Field(default_factory=list, max_length=30)
     budget_cents: Cents
     exact_count: int = Field(ge=1, le=8)
     round_limit: int = Field(ge=1, le=20)
@@ -107,6 +129,21 @@ class CreateNegotiationCommand(StrictModel):
         if len(ids) != len(set(ids)):
             raise ValueError("candidate_id 必须唯一")
         return value
+
+    @model_validator(mode="after")
+    def _scenario_rules(self) -> "CreateNegotiationCommand":
+        if self.scenario == "dorm":
+            if self.budget_cents != 0:
+                raise ValueError("寝室场景费用必须为 0")
+            if self.exact_count != 1:
+                raise ValueError("寝室场景必须选择 1 份协议")
+        if (
+            self.candidate_source is CandidateSource.PROVIDED
+            and self.candidates
+            and len(self.candidates) < 2
+        ):
+            raise ValueError("正式候选至少需要 2 项")
+        return self
 
     @field_validator("category_limits")
     @classmethod
@@ -289,3 +326,170 @@ class OrganizerDecisionCommand(StrictModel):
         elif self.extra_rounds is not None or self.public_adjustment is not None:
             raise ValueError("停止决策不接受追加轮数或公共调整")
         return self
+
+class RequirementStrength(str, Enum):
+    HARD = "hard"
+    SOFT = "soft"
+
+
+class RequirementScope(str, Enum):
+    PERSONAL = "personal"
+    GROUP = "group"
+    ALTERNATIVE = "alternative"
+
+
+class RequirementOperator(str, Enum):
+    EQ = "eq"
+    LTE = "lte"
+    GTE = "gte"
+    IN = "in"
+    NOT_IN = "not_in"
+    BETWEEN = "between"
+    TEXT = "text"
+
+
+class ShareScope(str, Enum):
+    PRIVATE = "private"
+    SHARED = "shared"
+
+
+class RequirementDraftInput(StrictModel):
+    issue_key: str = Field(min_length=1, max_length=64, pattern=r"^[a-z0-9_]+$")
+    scope: RequirementScope = RequirementScope.PERSONAL
+    strength: RequirementStrength = RequirementStrength.HARD
+    operator: RequirementOperator
+    value: dict[str, Any] = Field(default_factory=dict)
+    share_scope: ShareScope = ShareScope.PRIVATE
+    source: Literal["llm", "template", "manual"] = "manual"
+
+    @model_validator(mode="after")
+    def _value_matches_operator(self) -> "RequirementDraftInput":
+        if self.operator in (RequirementOperator.IN, RequirementOperator.NOT_IN):
+            items = self.value.get("items")
+            if not isinstance(items, list) or not items:
+                raise ValueError("in/not_in 必须提供非空 items 列表")
+        elif self.operator is RequirementOperator.BETWEEN:
+            if "min" not in self.value or "max" not in self.value:
+                raise ValueError("between 必须提供 min 与 max")
+        elif self.operator is RequirementOperator.TEXT:
+            if not isinstance(self.value.get("text"), str):
+                raise ValueError("text 必须提供字符串 text")
+        elif "value" not in self.value:
+            raise ValueError("eq/lte/gte 必须提供 value")
+        return self
+
+
+class ParseRequirementsCommand(StrictModel):
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class SaveRequirementsCommand(StrictModel):
+    requirements: list[RequirementDraftInput] = Field(default_factory=list, max_length=50)
+    request_id: RequestId
+    expected_input_revision: int = Field(ge=1)
+
+    @field_validator("requirements")
+    @classmethod
+    def _unique_issue_keys(
+        cls, value: list[RequirementDraftInput]
+    ) -> list[RequirementDraftInput]:
+        keys = [item.issue_key for item in value]
+        if len(keys) != len(set(keys)):
+            raise ValueError("issue_key 必须唯一")
+        return value
+
+
+class CandidateDraftInput(StrictModel):
+    name: str = Field(min_length=1, max_length=120)
+    attributes: dict[str, Any] = Field(default_factory=dict)
+    cost_cents: Cents | None = None
+    cost_status: Literal["known", "free", "unknown"] = "unknown"
+    source: Literal["manual", "ai", "template"] = "manual"
+    source_note: str | None = Field(default=None, max_length=200)
+    shared: bool = False
+
+    @model_validator(mode="after")
+    def _cost_status_consistent(self) -> "CandidateDraftInput":
+        if self.cost_status == "free" and self.cost_cents not in (None, 0):
+            raise ValueError("免费项目的 cost_cents 只能为 0")
+        if self.cost_status == "known" and self.cost_cents is None:
+            raise ValueError("已核实费用必须提供 cost_cents")
+        return self
+
+
+class CreateCandidateDraftsCommand(StrictModel):
+    drafts: list[CandidateDraftInput] = Field(default_factory=list, max_length=30)
+    generate: bool = False
+    context: dict[str, Any] = Field(default_factory=dict)
+    request_id: RequestId
+    expected_input_revision: int = Field(ge=1)
+
+
+class UpdateCandidateDraftCommand(StrictModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    attributes: dict[str, Any] | None = None
+    cost_cents: Cents | None = None
+    cost_status: Literal["known", "free", "unknown"] | None = None
+    source_note: str | None = Field(default=None, max_length=200)
+    shared: bool | None = None
+    requires_confirmation: bool | None = None
+    request_id: RequestId
+    expected_input_revision: int = Field(ge=1)
+
+
+class PublishCandidatesCommand(StrictModel):
+    draft_ids: list[int] = Field(min_length=1, max_length=30)
+    request_id: RequestId
+    expected_input_revision: int = Field(ge=1)
+
+    @field_validator("draft_ids")
+    @classmethod
+    def _unique_draft_ids(cls, value: list[int]) -> list[int]:
+        if len(value) != len(set(value)):
+            raise ValueError("draft_ids 不能重复")
+        return value
+
+
+class ConflictAction(str, Enum):
+    KEEP = "keep"
+    OFFER_ADJUSTMENT = "offer_adjustment"
+    SUGGEST_ALTERNATIVE = "suggest_alternative"
+
+
+class ConflictResponseCommand(StrictModel):
+    action: ConflictAction
+    requirement_updates: list[RequirementDraftInput] = Field(
+        default_factory=list, max_length=10
+    )
+    note: str | None = Field(default=None, max_length=500)
+    alternative_text: str | None = Field(default=None, max_length=500)
+    alternative_candidate_ids: list[str] = Field(default_factory=list, max_length=10)
+    request_id: RequestId
+    expected_input_revision: int = Field(ge=1)
+
+    @model_validator(mode="after")
+    def _adjustment_consistency(self) -> "ConflictResponseCommand":
+        if self.action is ConflictAction.OFFER_ADJUSTMENT and not self.requirement_updates:
+            raise ValueError("愿意调整时必须提供本人已确认的 requirement_updates")
+        if self.action is not ConflictAction.OFFER_ADJUSTMENT and self.requirement_updates:
+            raise ValueError("保持条件或提出替代时不直接修改需求")
+        if self.action is ConflictAction.SUGGEST_ALTERNATIVE and not (
+            self.note or self.alternative_text or self.alternative_candidate_ids
+        ):
+            raise ValueError("提出替代时必须提供说明或替代候选")
+        if self.action is not ConflictAction.SUGGEST_ALTERNATIVE and (
+            self.alternative_text or self.alternative_candidate_ids
+        ):
+            raise ValueError("只有提出替代时才携带替代内容")
+        return self
+
+
+class ProposalFeedbackCommand(StrictModel):
+    result_version: int = Field(ge=1)
+    decision: Literal["accept", "adjust", "reject"]
+    reason: str | None = Field(default=None, max_length=500)
+    adjustment_request: dict[str, Any] = Field(default_factory=dict)
+    share_scope: ShareScope = ShareScope.PRIVATE
+    request_id: RequestId
+    expected_input_revision: int = Field(ge=1)
+    decision_config_version: int | None = Field(default=None, ge=1)

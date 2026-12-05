@@ -1,5 +1,6 @@
 export type NegotiationStatus =
   | "CREATED"
+  | "PREPARING"
   | "COLLECTING_BOTTOMLINE"
   | "CHECKING_FEASIBILITY"
   | "INFEASIBLE"
@@ -19,7 +20,14 @@ export type NegotiationStatus =
 
 export type AnswerMode = "explicit" | "skip";
 export type MemberRole = "initiator" | "member";
+export type ScenarioKey = "dining" | "dorm" | "travel" | "outing" | "team_building" | "generic";
 export type ConstraintKind = "exclude_item" | "opt_out" | "require_count";
+
+/** 停止原因：两轮稳定 / 轮数上限 / 无新题 / 继续。 */
+export type StoppingReason = "TWO_ROUND_STABLE" | "ROUND_LIMIT" | "NO_NEW_QUESTIONS" | "CONTINUE" | null;
+
+/** 推荐的可解释性代码；最优与可行都只在估计偏好模型下成立。 */
+export type ExplanationCode = "OPTIMAL_ESTIMATE" | "FEASIBLE_ESTIMATE" | "ATTRIBUTE_CONFIRMATION_REQUIRED";
 
 /** 菜品属性的三态事实：已知含 / 已知不含 / 未知。未标注一律按 unknown 处理。 */
 export type AttributeState = "present" | "absent" | "unknown";
@@ -62,11 +70,23 @@ export interface PublicResult {
   total_cost_cents: number;
   source: "optimal" | "feasible" | "carried_over";
   is_baseline: boolean;
+  solver_status: string;
+  stopping_reason: StoppingReason;
+  optimality_scope: "estimated_preferences";
+  explanation_code: ExplanationCode;
+  absolute_gap: number | null;
+  quantization_bound: number | null;
+  /** 方案仍依赖未确认属性来满足硬底线；为真时不能接受定案。 */
+  requires_attribute_confirmation: boolean;
+  unconfirmed_candidate_ids: string[];
 }
 
 export interface PublicNegotiation {
   negotiation_id: number;
   title: string;
+  scenario_key: ScenarioKey;
+  scenario_version: number;
+  domain_config: Record<string, string | boolean>;
   status: NegotiationStatus;
   round_no: number;
   conditions: PublicCondition;
@@ -79,6 +99,8 @@ export interface PublicNegotiation {
 
 export interface CreatedNegotiation {
   negotiation_id: number;
+  scenario_key: ScenarioKey;
+  scenario_version: number;
   member_id: number;
   member_token: string;
   invite_token: string;

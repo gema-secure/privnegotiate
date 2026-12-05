@@ -15,7 +15,7 @@ class InstanceParams:
     candidates: int = 20
     exact_count: int = 2
     categories: int = 5
-    correlation: Literal["shared", "heterogeneous", "independent"] = "shared"
+    correlation: Literal["shared", "heterogeneous", "independent", "disjoint"] = "shared"
     concentration: float = 6.0
     preference_scale: float = 1.0
     minority: bool = False
@@ -35,7 +35,7 @@ class InstanceParams:
             raise ValueError("类别数必须为正")
         if self.concentration <= 0 or self.preference_scale <= 0:
             raise ValueError("集中度与偏好尺度必须为正")
-        if self.correlation not in ("shared", "heterogeneous", "independent"):
+        if self.correlation not in ("shared", "heterogeneous", "independent", "disjoint"):
             raise ValueError("未知的同类相关模式")
         if not math.isfinite(self.w_top) or self.w_top < 0:
             raise ValueError("w_top 必须是非负有限数")
@@ -82,6 +82,14 @@ def _acceptance_matrix(
     )
     if params.correlation == "independent":
         item_probability = np.full((members, items), 0.5)
+    elif params.correlation == "disjoint":
+        # 对抗场景：每个成员只在自己独占的候选块上高概率接受，
+        # 其余位置接近全拒，构造"人人都有想要的、但彼此完全不重叠"的最大冲突。
+        item_probability = np.full((members, items), 0.05)
+        block = max(1, items // members)
+        for member in range(members):
+            start = member * block
+            item_probability[member, start : min(start + block, items)] = 0.9
     else:
         item_probability = probabilities[:, category_index]
         if params.correlation == "heterogeneous":

@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field
 
-from app.schemas.commands import NegotiationStatus, StrictModel
+from app.schemas.commands import NegotiationStatus, ScenarioKey, StrictModel
 
 
 class PublicAttributeView(StrictModel):
@@ -36,10 +36,25 @@ class PublicConditionView(StrictModel):
 
 class PublicResultView(StrictModel):
     result_version: int
+    candidate_version: int = 0
+    input_revision: int = 1
     candidate_ids: list[str]
     total_cost_cents: int
     source: Literal["optimal", "feasible", "carried_over"]
     is_baseline: bool
+    solver_status: str = ""
+    stopping_reason: Literal[
+        "TWO_ROUND_STABLE", "ROUND_LIMIT", "NO_NEW_QUESTIONS", "CONTINUE"
+    ] | None = None
+    optimality_scope: Literal["estimated_preferences"] = "estimated_preferences"
+    explanation_code: Literal[
+        "OPTIMAL_ESTIMATE", "FEASIBLE_ESTIMATE", "ATTRIBUTE_CONFIRMATION_REQUIRED"
+    ] = "FEASIBLE_ESTIMATE"
+    absolute_gap: float | None = None
+    quantization_bound: float | None = None
+    requires_attribute_confirmation: bool = False
+    unconfirmed_candidate_ids: list[str] = Field(default_factory=list)
+    diff_summary: dict[str, Any] = Field(default_factory=dict)
 
 
 class MembershipSummary(StrictModel):
@@ -56,6 +71,14 @@ class MembershipSummary(StrictModel):
 class PublicNegotiationView(StrictModel):
     negotiation_id: int
     title: str
+    scenario_key: ScenarioKey = "generic"
+    scenario_version: int = 1
+    candidate_source: Literal["provided", "elicited", "ai"] = "provided"
+    candidate_version: int = 0
+    requirements_version: int = 1
+    input_revision: int = 1
+    mediation_phase: str | None = None
+    domain_config: dict[str, str | bool] = Field(default_factory=dict)
     status: NegotiationStatus
     round_no: int
     membership: MembershipSummary | None = None

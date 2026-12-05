@@ -3,14 +3,21 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field
 
 from app.schemas.commands import (
     AnswerMode,
+    ConflictAction,
     MemberConstraintKind,
     NegotiationStatus,
+    RequirementDraftInput,
+    RequirementOperator,
+    RequirementScope,
+    RequirementStrength,
+    ScenarioKey,
+    ShareScope,
     StrictModel,
 )
 from app.schemas.public_views import PublicCandidateView, PublicConditionView
@@ -18,6 +25,13 @@ from app.schemas.public_views import PublicCandidateView, PublicConditionView
 
 class CreatedNegotiationView(StrictModel):
     negotiation_id: int
+    scenario_key: ScenarioKey = "dining"
+    scenario_version: int = 1
+    status: NegotiationStatus = NegotiationStatus.CREATED
+    candidate_source: Literal["provided", "elicited", "ai"] = "provided"
+    candidate_version: int = 0
+    requirements_version: int = 1
+    input_revision: int = 1
     member_id: int
     member_token: str
     invite_token: str
@@ -192,6 +206,10 @@ class MyStateView(StrictModel):
     round_no: int
     conditions: PublicConditionView
     decision_config_version: int
+    candidate_version: int = 0
+    requirements_version: int = 1
+    input_revision: int = 1
+    mediation_phase: str | None = None
     question_batch: MyQuestionBatchView | None = None
     constraints: list[MyConstraintView] = Field(default_factory=list)
     bottomline_status: Literal["pending", "declared", "no_extra"]
@@ -202,3 +220,111 @@ class MyStateView(StrictModel):
     pending_attribute_checks: list[MyPendingAttributeCheckView] = Field(
         default_factory=list
     )
+
+
+class RequirementView(StrictModel):
+    requirement_id: int
+    issue_key: str
+    scope: RequirementScope
+    strength: RequirementStrength
+    operator: RequirementOperator
+    value: dict[str, Any] = Field(default_factory=dict)
+    status: Literal["draft", "confirmed"] = "confirmed"
+    share_scope: ShareScope = ShareScope.PRIVATE
+    source: Literal["llm", "template", "manual"] = "manual"
+    version: int = 1
+
+
+class RequirementQuestionView(StrictModel):
+    issue_key: str
+    question: str
+    options: list[str] = Field(default_factory=list)
+
+
+class RequirementsParseView(StrictModel):
+    needs_clarification: bool
+    questions: list[RequirementQuestionView] = Field(default_factory=list)
+    draft_requirements: list[RequirementDraftInput] = Field(default_factory=list)
+    source: Literal["llm", "template", "manual"] = "template"
+    degraded: bool = False
+    degraded_reason: str | None = None
+    requires_confirmation: Literal[True] = True
+    trace_id: str | None = None
+    model: str | None = None
+
+
+class MyRequirementsView(StrictModel):
+    negotiation_id: int
+    requirements_version: int
+    input_revision: int
+    requirements: list[RequirementView] = Field(default_factory=list)
+
+
+class CandidateDraftView(StrictModel):
+    draft_id: int
+    name: str
+    attributes: dict[str, Any] = Field(default_factory=dict)
+    cost_cents: int | None = None
+    cost_status: Literal["known", "free", "unknown"] = "unknown"
+    source: Literal["manual", "ai", "template"] = "manual"
+    source_note: str | None = None
+    requires_confirmation: bool = True
+    degraded: bool = False
+    degraded_reason: str | None = None
+    trace_id: str | None = None
+    shared: bool = False
+    status: Literal["draft", "published", "discarded"] = "draft"
+    mine: bool = True
+
+
+class CandidateDraftsView(StrictModel):
+    negotiation_id: int
+    candidate_version: int
+    input_revision: int
+    drafts: list[CandidateDraftView] = Field(default_factory=list)
+
+
+class PublishCandidatesView(StrictModel):
+    negotiation_id: int
+    candidate_version: int
+    published_candidate_ids: list[str] = Field(default_factory=list)
+    status: NegotiationStatus
+    input_revision: int
+
+
+class MyConflictView(StrictModel):
+    conflict_id: int
+    type: Literal["hard", "preference", "ambiguity"]
+    issue_keys: list[str] = Field(default_factory=list)
+    status: Literal["open", "resolved", "unresolved"] = "open"
+    message: str
+    available_actions: list[ConflictAction] = Field(default_factory=list)
+    my_requirement_ids: list[int] = Field(default_factory=list)
+    alternative_available: bool = False
+
+
+class MyConflictsView(StrictModel):
+    negotiation_id: int
+    requirements_version: int
+    input_revision: int
+    conflicts: list[MyConflictView] = Field(default_factory=list)
+
+
+class ConflictResponseView(StrictModel):
+    conflict_id: int
+    status: Literal["open", "resolved", "unresolved"]
+    input_revision: int
+    message: str
+
+
+class ProposalFeedbackView(StrictModel):
+    feedback_id: int
+    result_version: int
+    decision: Literal["accept", "adjust", "reject"]
+    status: str = "recorded"
+    input_revision: int
+    duplicate: bool = False
+    revision_suggestion: str | None = None
+    revision_source: Literal["llm", "template", "manual"] | None = None
+    degraded: bool = False
+    degraded_reason: str | None = None

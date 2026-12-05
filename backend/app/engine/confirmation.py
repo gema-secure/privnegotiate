@@ -5,6 +5,7 @@ from __future__ import annotations
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.engine.attribute_dependencies import current_pending_attribute_checks
 from app.engine.constraints_service import (
     invalidate_confirmations,
     write_public_conditions,
@@ -19,6 +20,7 @@ from app.models.business import (
     Member,
     Negotiation,
     ResultConfirmation,
+    RoundResult,
 )
 
 CONFIRM_STATUSES = {"PRIVATE_CONFIRM", "BEST_EFFORT"}
@@ -37,6 +39,20 @@ def submit_confirmation(
         raise conflict("RESULT_VERSION_STALE", "该结果版本已不是最新")
     if command.decision_config_version != negotiation.decision_config_version:
         raise conflict("RULE_VERSION_STALE", "决策规则已变化，请刷新后重新确认")
+    if command.accept:
+        result = db.scalars(
+            select(RoundResult).where(
+                RoundResult.negotiation_id == negotiation.id,
+                RoundResult.result_version == result_version,
+            )
+        ).one_or_none()
+        if result is None or result.decision_config_version != negotiation.decision_config_version:
+            raise conflict("RESULT_VERSION_STALE", "该结果版本已不是最新")
+        if current_pending_attribute_checks(db, negotiation, result):
+            raise conflict(
+                "ATTRIBUTE_CONFIRMATION_REQUIRED",
+                "当前方案仍依赖未确认属性来满足硬底线，请先完成属性核实",
+            )
 
     existing = db.scalars(
         select(ResultConfirmation).where(
