@@ -21,7 +21,7 @@ import {
 import { listMenus, removeMenu, saveMenu, type MenuTemplate } from "../menuLibrary";
 import { presetByKey, SCENARIO_PRESETS, type ScenarioPreset } from "../scenario";
 import { getSession, saveSession, session } from "../session";
-import type { AttributeState } from "../types";
+import type { AttributeState, ScenarioKey } from "../types";
 
 interface DraftRow {
   key: number;
@@ -81,12 +81,12 @@ const showTemplates = ref(false);
 const trimTarget = ref(MAX_CANDIDATES);
 
 const presets = SCENARIO_PRESETS;
-const activeScenarioKey = ref(
-  presetByKey(String(route.query.scenario ?? ""))?.key ?? "",
+const activeScenarioKey = ref<ScenarioKey>(
+  presetByKey(String(route.query.scenario ?? ""))?.key ?? "generic",
 );
 const titlePlaceholder = computed(() => {
   const preset = presetByKey(activeScenarioKey.value);
-  return preset ? preset.titlePlaceholder : "例如：周五聚餐 / 周末出游";
+  return preset ? preset.titlePlaceholder : "例如：周末团建 / 家庭采购";
 });
 
 async function fillScenario(preset: ScenarioPreset) {
@@ -109,7 +109,7 @@ async function fillScenario(preset: ScenarioPreset) {
       name: row.name,
       cost: row.price,
       category: row.category,
-      attributes: [],
+      attributes: (row.attributes ?? []).map((attribute) => ({ ...attribute })),
     };
   });
   if (!form.budget) form.budget = String(preset.budgetYuan);
@@ -267,7 +267,10 @@ async function onOcrChange(event: Event) {
         name: item.name,
         price: item.price,
         category: item.category,
-        attributes: [],
+        attributes: (item.attributes ?? []).map((attribute) => ({
+          key: attribute.key,
+          state: attribute.state as AttributeState,
+        })),
       })),
     );
     if (result.warnings.length) {
@@ -414,6 +417,7 @@ async function prefillFromPrevious() {
     const pub = await api.publicView(from, identity.token);
     replayedFrom.value = from;
     form.title = pub.title;
+    activeScenarioKey.value = pub.scenario_key;
     form.budget = yuan(pub.conditions.budget_cents);
     form.count = pub.conditions.exact_count;
     form.rounds = pub.conditions.round_limit;
@@ -480,8 +484,8 @@ function validateStep(): string {
       form.memberCount > MAX_MEMBERS
     )
       return `小组人数需为 ${MIN_MEMBERS}–${MAX_MEMBERS} 的整数。`;
-    if (!Number.isFinite(budgetCents.value) || budgetCents.value <= 0 || budgetCents.value > 100_000_00)
-      return "请填写有效的总预算（1–100000 元）。";
+    if (!Number.isFinite(budgetCents.value) || budgetCents.value < 0 || budgetCents.value > 100_000_00)
+      return "请填写有效的总预算（0–100000 元）。";
     if (!Number.isInteger(form.count) || form.count < 1 || form.count > 8)
       return "目标数量需为 1–8 的整数。";
     if (!Number.isInteger(form.rounds) || form.rounds < 1 || form.rounds > 20)
@@ -495,7 +499,7 @@ function validateStep(): string {
     if (new Set(names).size !== names.length) return "候选名称有重复，请使用容易区分的名称。";
     for (const row of rows.value) {
       const cents = parseYuan(row.cost);
-      if (!Number.isFinite(cents) || cents <= 0) return `请检查「${row.name}」的价格。`;
+      if (!Number.isFinite(cents) || cents < 0) return `请检查「${row.name}」的价格。`;
       if (Math.abs(Number(row.cost) * 100 - cents) > 0.0001)
         return `「${row.name}」的价格最多保留两位小数。`;
       const keys = row.attributes.map((item) => item.key.trim());
@@ -544,6 +548,7 @@ async function submit() {
     const result = await api.createNegotiation({
       title: form.title.trim(),
       initiator_name: form.initiatorName.trim(),
+      scenario_key: activeScenarioKey.value,
       member_count: form.memberCount,
       candidates: rows.value.map((row, index) => ({
         candidate_id: `c${String(index + 1).padStart(2, "0")}`,
@@ -679,7 +684,7 @@ async function copyLink() {
                 </div>
                 <div class="xp-field">
                   <label for="create-budget">总预算 / 元</label>
-                  <input id="create-budget" v-model="form.budget" class="xp-input" type="number" min="1" max="100000" step="0.01" placeholder="按本次总花费填写" />
+                  <input id="create-budget" v-model="form.budget" class="xp-input" type="number" min="0" max="100000" step="0.01" placeholder="按本次总花费填写" />
                   <span class="xp-hint">全组总预算，不是人均预算。</span>
                 </div>
                 <div class="xp-field">
@@ -725,7 +730,7 @@ async function copyLink() {
             </div>
 
             <div class="xp-plate xp-mt-16">
-              <div class="xp-field">
+              <div v-if="activeScenarioKey === 'dining'" class="xp-field">
                 <label for="create-ocr">截图识别凭证（已有成员身份可留空）</label>
                 <input id="create-ocr" v-model="ocrCredential" class="xp-input" type="password" autocomplete="off" placeholder="组织者提供的识别凭证" />
               </div>
@@ -733,17 +738,17 @@ async function copyLink() {
                 <button type="button" class="xp-btn xp-btn--solid" :disabled="importing" @click="fileInput?.click()">
                   <AppIcon name="share" :size="14" />{{ importing ? "读取中…" : "选择 CSV / JSON 文件" }}
                 </button>
-                <button type="button" class="xp-btn" :disabled="ocrBusy" @click="ocrInput?.click()">
+                <button v-if="activeScenarioKey === 'dining'" type="button" class="xp-btn" :disabled="ocrBusy" @click="ocrInput?.click()">
                   <AppIcon name="camera" :size="14" />{{ ocrBusy ? "识别中…" : "菜单截图识别" }}
                 </button>
                 <button type="button" class="xp-btn" @click="showPaste = !showPaste">
-                  <AppIcon name="copy" :size="14" />{{ showPaste ? "收起粘贴" : "粘贴菜单文本" }}
+                  <AppIcon name="copy" :size="14" />{{ showPaste ? "收起粘贴" : "粘贴候选文本" }}
                 </button>
                 <button type="button" class="xp-btn xp-btn--ghost" @click="downloadTemplate">
                   <AppIcon name="arrow" :size="13" />下载空模板
                 </button>
                 <input ref="fileInput" class="xp-file-input" type="file" accept=".csv,.tsv,.txt,.json,text/csv,application/json" @change="onFileChange" />
-                <input ref="ocrInput" class="xp-file-input" type="file" accept="image/jpeg,image/png,image/webp" @change="onOcrChange" />
+                <input v-if="activeScenarioKey === 'dining'" ref="ocrInput" class="xp-file-input" type="file" accept="image/jpeg,image/png,image/webp" @change="onOcrChange" />
               </div>
 
               <div v-if="showPaste" class="xp-mt-16">
@@ -801,7 +806,7 @@ async function copyLink() {
               <div v-for="(row, index) in rows" :key="row.key" class="xp-editor-item">
                 <div class="xp-editor-row">
                   <input v-model="row.name" class="xp-input" maxlength="120" :aria-label="`第${index + 1}个候选名称`" />
-                  <input v-model="row.cost" class="xp-input" type="number" min="0.01" step="0.01" :aria-label="`第${index + 1}个候选价格`" />
+                  <input v-model="row.cost" class="xp-input" type="number" min="0" step="0.01" :aria-label="`第${index + 1}个候选价格`" />
                   <input v-model="row.category" class="xp-input" list="category-options" maxlength="64" placeholder="可留空" :aria-label="`第${index + 1}个候选分类`" />
                   <button type="button" class="xp-btn xp-btn--ghost xp-editor-remove" :aria-label="`删除第${index + 1}个候选`" @click="removeRow(row.key)">
                     <AppIcon name="close" :size="14" />
