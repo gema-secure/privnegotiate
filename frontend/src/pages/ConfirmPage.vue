@@ -74,6 +74,10 @@ async function refresh() {
 
 async function accept() {
   if (!token.value || !me.value || !recommendation.value || busy.value) return;
+  if (recommendation.value.requires_attribute_confirmation) {
+    error.value = "当前方案仍依赖未确认属性来满足硬底线，请先由发起者完成属性核实。";
+    return;
+  }
   try {
     await showConfirmDialog({
       title: "接受这份组合",
@@ -205,7 +209,7 @@ onMounted(() => {
               {{ recommendation.candidate_ids.length }}
               <small>/ {{ pub.conditions.exact_count }}</small>
             </div>
-            <p class="xp-metric-desc">{{ recommendation.source === "optimal" ? "最优推荐" : "可行推荐" }}</p>
+            <p class="xp-metric-desc">{{ recommendation.source === "optimal" ? "当前估计偏好模型下最优" : "当前估计偏好模型下可行" }}</p>
           </div>
           <div class="xp-metric">
             <div class="xp-metric-label"><AppIcon name="users" :size="15" /> 确认方式</div>
@@ -249,6 +253,11 @@ onMounted(() => {
           </div>
         </div>
 
+        <div v-if="recommendation.requires_attribute_confirmation" class="xp-note xp-note--warn xp-mt-16">
+          <AppIcon name="info" :size="15" />
+          <span>当前方案依赖候选 {{ recommendation.unconfirmed_candidate_ids.join("、") }} 的未知属性来满足硬底线。核实前只能表达顾虑，不能接受定案。</span>
+        </div>
+
         <div v-if="staleConfirmation" class="xp-note xp-note--warn xp-mt-16">
           <AppIcon name="info" :size="15" />
           <span>
@@ -287,7 +296,7 @@ onMounted(() => {
           <button
             type="button"
             class="xp-btn xp-btn--solid"
-            :disabled="!inConfirmWindow || currentDecision === 'accept' || busy"
+            :disabled="!inConfirmWindow || currentDecision === 'accept' || recommendation.requires_attribute_confirmation || busy"
             @click="accept"
           >
             <AppIcon name="check" :size="16" />
@@ -332,7 +341,7 @@ onMounted(() => {
 .xp-confirm-card-kicker {
   color: var(--xp-lilac);
   font-family: var(--xp-mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.12em;
 }
 
@@ -348,7 +357,7 @@ onMounted(() => {
 .xp-confirm-card-meta {
   margin: 0;
   color: var(--xp-muted);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.04em;
 }
 
@@ -361,7 +370,7 @@ onMounted(() => {
   padding-top: 12px;
   border-top: 1px solid var(--xp-line);
   color: var(--xp-faint);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.8;
 }
 

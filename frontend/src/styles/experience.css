@@ -60,7 +60,7 @@ body {
   background: var(--xp-bg);
   color: var(--xp-ink);
   font-family: var(--xp-font);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.85;
   letter-spacing: 0.01em;
   -webkit-font-smoothing: antialiased;
@@ -103,6 +103,14 @@ body::before {
   width: 100%;
   height: 100%;
   opacity: 0.95;
+}
+
+/* On narrow screens the decorative shards sit right behind the headline, so
+   the backdrop is faded to keep the copy clearly on top. */
+@media (max-width: 760px) {
+  .xp-atmosphere canvas {
+    opacity: 0.5;
+  }
 }
 
 .xp-atmosphere-glow {
@@ -234,7 +242,7 @@ h1, h2, h3 {
   align-items: center;
   gap: 10px;
   color: var(--xp-muted);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 3px;
   text-transform: uppercase;
@@ -249,7 +257,7 @@ h1, h2, h3 {
 
 .xp-label {
   color: var(--xp-muted);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 2px;
   text-transform: uppercase;
 }
@@ -271,13 +279,13 @@ h1, h2, h3 {
 .xp-lede {
   max-width: 680px;
   color: var(--xp-muted);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.95;
 }
 
 .xp-meta {
   color: var(--xp-muted);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1.4px;
 }
 
@@ -333,7 +341,7 @@ h1, h2, h3 {
 
 .xp-brand small {
   color: var(--xp-muted);
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 2.6px;
 }
 
@@ -358,7 +366,7 @@ h1, h2, h3 {
   gap: 9px;
   padding: 0 2px;
   color: var(--xp-muted);
-  font-size: 10.5px;
+  font-size: 13px;
   letter-spacing: 1.2px;
   text-decoration: none;
   white-space: nowrap;
@@ -366,7 +374,7 @@ h1, h2, h3 {
 }
 
 .xp-nav a span {
-  font: 8px var(--xp-mono);
+  font: 11px var(--xp-mono);
   opacity: 0.65;
 }
 
@@ -406,7 +414,7 @@ h1, h2, h3 {
   align-items: center;
   gap: 10px;
   color: var(--xp-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -423,7 +431,7 @@ h1, h2, h3 {
   display: grid;
   place-items: center;
   color: var(--xp-lilac);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
   flex: 0 0 auto;
 }
@@ -433,7 +441,7 @@ h1, h2, h3 {
   align-items: center;
   gap: 8px;
   color: var(--xp-muted);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 1px;
   white-space: nowrap;
 }
@@ -496,7 +504,7 @@ h1, h2, h3 {
   border-radius: 4px;
   background: transparent;
   color: var(--xp-ink);
-  font: 10px/1.2 var(--xp-font);
+  font: 12px/1.2 var(--xp-font);
   letter-spacing: 1.2px;
   text-transform: uppercase;
   text-decoration: none;
@@ -612,7 +620,7 @@ h1, h2, h3 {
 .xp-panel-head p {
   margin-top: 6px;
   color: var(--xp-muted);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .xp-section {
@@ -637,7 +645,7 @@ h1, h2, h3 {
 
 .xp-count {
   color: var(--xp-muted);
-  font: 9px var(--xp-mono);
+  font: 12px var(--xp-mono);
   letter-spacing: 1px;
 }
 
@@ -668,7 +676,7 @@ h1, h2, h3 {
   border-radius: 6px;
   background: rgba(33, 28, 23, 0.025);
   color: var(--xp-muted);
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.8;
 }
 
@@ -684,7 +692,7 @@ h1, h2, h3 {
   border-radius: 6px;
   background: rgba(185, 82, 74, 0.08);
   color: #b9524a;
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.7;
 }
 
@@ -709,7 +717,7 @@ h1, h2, h3 {
   max-width: 480px;
   margin: 0 auto;
   color: var(--xp-muted);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .xp-empty-icon {
@@ -733,7 +741,7 @@ h1, h2, h3 {
   border: 1px solid var(--xp-line);
   border-radius: 3px;
   color: var(--xp-muted);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.8px;
   white-space: nowrap;
 }
@@ -751,7 +759,7 @@ h1, h2, h3 {
 
 .xp-field label {
   color: var(--xp-muted);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 1.6px;
   text-transform: uppercase;
 }
@@ -766,7 +774,7 @@ h1, h2, h3 {
   border-radius: 5px;
   background: rgba(33, 28, 23, 0.025);
   color: var(--xp-ink);
-  font: 15px/1.6 var(--xp-font);
+  font: 16px/1.6 var(--xp-font);
   transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -808,7 +816,7 @@ h1, h2, h3 {
 
 .xp-form-actions p {
   color: var(--xp-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .xp-actions {
@@ -824,7 +832,7 @@ h1, h2, h3 {
   gap: 9px;
   min-height: 44px;
   color: var(--xp-ink);
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.7;
   cursor: pointer;
 }
@@ -930,7 +938,7 @@ h1, h2, h3 {
   border-radius: 3px;
   background: rgba(255, 253, 248, 0.84);
   color: #6e6357;
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 0.8px;
   backdrop-filter: blur(6px);
 }
@@ -945,7 +953,7 @@ h1, h2, h3 {
 
 .xp-dish-category {
   color: var(--xp-cream-muted);
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 1.4px;
   text-transform: uppercase;
 }
@@ -979,7 +987,7 @@ h1, h2, h3 {
   content: "¥";
   margin-right: 2px;
   color: var(--xp-cream-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .xp-dish-actions {
@@ -994,7 +1002,7 @@ h1, h2, h3 {
   gap: 8px;
   min-height: 34px;
   color: #a69888;
-  font-size: 11px;
+  font-size: 13px;
   cursor: pointer;
 }
 
@@ -1012,7 +1020,7 @@ h1, h2, h3 {
   min-height: 30px;
   border-top: 1px solid rgba(46, 40, 33, 0.1);
   color: #857a6d;
-  font-size: 10px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -1033,7 +1041,7 @@ h1, h2, h3 {
   left: 20px;
   z-index: 2;
   color: rgba(46, 40, 33, 0.56);
-  font: 8px var(--xp-mono);
+  font: 11px var(--xp-mono);
   letter-spacing: 1px;
 }
 
@@ -1054,7 +1062,7 @@ h1, h2, h3 {
   border: 1px solid rgba(46, 40, 33, 0.13);
   border-radius: 3px;
   color: #857a6d;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -1092,7 +1100,7 @@ h1, h2, h3 {
 
 .van-dialog__message {
   color: var(--xp-muted) !important;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.8;
 }
 
@@ -1119,7 +1127,7 @@ h1, h2, h3 {
   border-radius: 4px;
   background: rgba(255, 252, 246, 0.96) !important;
   color: var(--xp-ink) !important;
-  font-size: 12px;
+  font-size: 14px;
   letter-spacing: 0.4px;
 }
 
@@ -1187,7 +1195,7 @@ h1, h2, h3 {
 
 .xp-link-action .idx {
   color: var(--xp-muted);
-  font: 8px var(--xp-mono);
+  font: 11px var(--xp-mono);
   letter-spacing: 1px;
 }
 
@@ -1209,7 +1217,7 @@ h1, h2, h3 {
   gap: 12px 28px;
   margin-top: 28px;
   color: var(--xp-muted);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 1.2px;
 }
 
@@ -1264,7 +1272,7 @@ h1, h2, h3 {
 .xp-entry p {
   margin-top: 8px;
   color: var(--xp-cream-muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.9;
 }
 
@@ -1325,7 +1333,7 @@ h1, h2, h3 {
 
 .xp-session-idx {
   color: var(--xp-muted);
-  font: 8px var(--xp-mono);
+  font: 11px var(--xp-mono);
   letter-spacing: 1px;
 }
 
@@ -1338,13 +1346,13 @@ h1, h2, h3 {
 .xp-session-meta {
   margin-top: 4px;
   color: var(--xp-muted);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.6px;
 }
 
 .xp-session-role {
   color: var(--xp-muted);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 1px;
   text-align: right;
 }
@@ -1369,7 +1377,7 @@ h1, h2, h3 {
 
 .xp-chapter .idx {
   color: var(--xp-lilac);
-  font: 9px var(--xp-mono);
+  font: 12px var(--xp-mono);
   letter-spacing: 1px;
 }
 
@@ -1383,7 +1391,7 @@ h1, h2, h3 {
 .xp-chapter p {
   margin-top: 8px;
   color: var(--xp-muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.85;
 }
 
@@ -1396,7 +1404,7 @@ h1, h2, h3 {
   padding-top: 20px;
   border-top: 1px solid var(--xp-line);
   color: var(--xp-muted);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 1.4px;
 }
 
@@ -1409,7 +1417,7 @@ h1, h2, h3 {
 .xp-between { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .xp-wrap { flex-wrap: wrap; }
 .xp-muted { color: var(--xp-muted); }
-.xp-hint { color: var(--xp-muted); font-size: 11.5px; line-height: 1.75; }
+.xp-hint { color: var(--xp-muted); font-size: 13px; line-height: 1.75; }
 .xp-strong { color: var(--xp-ink-strong); }
 
 /* Responsive core */
@@ -1421,7 +1429,7 @@ h1, h2, h3 {
     gap: 18px;
   }
   .xp-nav a {
-    font-size: 10px;
+    font-size: 12px;
   }
   .xp-hero {
     grid-template-columns: 1fr;
@@ -1471,7 +1479,7 @@ h1, h2, h3 {
     --xp-page: calc(100% - 32px);
   }
   body {
-    font-size: 14.5px;
+    font-size: 16px;
   }
   .xp-header {
     padding: 0 6%;
@@ -1500,7 +1508,7 @@ h1, h2, h3 {
   }
   .xp-hero .xp-lede {
     margin-top: 18px;
-    font-size: 13px;
+    font-size: 15px;
   }
   .xp-hero-actions {
     margin-top: 26px;
@@ -1574,7 +1582,7 @@ h1, h2, h3 {
     min-height: 48px;
     color: var(--xp-muted);
     text-decoration: none;
-    font-size: 9px;
+    font-size: 12px;
   }
   .xp-bottom-nav a.active {
     color: var(--xp-lilac);

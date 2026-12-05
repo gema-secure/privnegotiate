@@ -329,7 +329,7 @@ onMounted(() => {
             这轮暂时跳过
           </label>
         </div>
-        <p class="xp-hint" style="font-size: 10.5px">跳过会保留“尚不了解”，不会被当成不喜欢。</p>
+        <p class="xp-hint" style="font-size: 13px">跳过会保留“尚不了解”，不会被当成不喜欢。</p>
         <div class="xp-field">
           <label for="answer-reason">愿意多说一句吗？<span class="xp-muted"> 选填</span></label>
           <textarea
@@ -384,7 +384,7 @@ onMounted(() => {
 .xp-answer-card-kicker {
   color: var(--xp-lilac);
   font-family: var(--xp-mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.12em;
 }
 
@@ -400,7 +400,7 @@ onMounted(() => {
 .xp-answer-card-meta {
   margin: 0;
   color: var(--xp-muted);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.04em;
 }
 
@@ -413,7 +413,7 @@ onMounted(() => {
   padding-top: 12px;
   border-top: 1px solid var(--xp-line);
   color: var(--xp-faint);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.8;
 }
 

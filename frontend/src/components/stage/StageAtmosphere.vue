@@ -6,6 +6,8 @@ import { subscribeStage } from "../../composables/useScrollStage";
 type ThreeModule = typeof import("three");
 
 const canvas = ref<HTMLCanvasElement>();
+/** WebGL unavailable: the CSS glow layers stay, the canvas is hidden. */
+const failed = ref(false);
 let THREE: ThreeModule;
 let renderer: Three.WebGLRenderer | undefined;
 let scene: Three.Scene | undefined;
@@ -54,7 +56,9 @@ function buildRing(rx: number, ry: number, color: number, opacity: number, tiltX
     transparent: true,
     opacity,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    // Additive blending washes out on the light paper ground; normal blending
+    // keeps the ring lines readable.
+    blending: THREE.NormalBlending,
   });
   const line = new THREE.LineLoop(geometry, material);
   line.rotation.x = tiltX;
@@ -64,7 +68,12 @@ function buildRing(rx: number, ry: number, color: number, opacity: number, tiltX
 
 async function init() {
   if (!canvas.value || renderer) return;
-  THREE = await import("three");
+  try {
+    THREE = await import("three");
+  } catch {
+    failed.value = true;
+    return;
+  }
   if (disposed || !canvas.value) return;
   media = window.matchMedia("(prefers-reduced-motion: reduce)");
   reduced = media.matches;
@@ -73,7 +82,14 @@ async function init() {
   const height = window.innerHeight;
   const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
 
-  renderer = new THREE.WebGLRenderer({ canvas: canvas.value, antialias: false, alpha: false, powerPreference: "high-performance" });
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: canvas.value, antialias: false, alpha: false, powerPreference: "high-performance" });
+  } catch {
+    // No WebGL on this device: fall back to the CSS glow layers only.
+    failed.value = true;
+    renderer = undefined;
+    return;
+  }
   renderer.setPixelRatio(dpr);
   renderer.setSize(width, height, false);
   renderer.setClearColor(0xf6f1e8, 1);
@@ -393,8 +409,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="xp-atmosphere" aria-hidden="true">
-    <canvas ref="canvas" />
+  <div class="xp-atmosphere" :class="{ 'xp-atmosphere--fallback': failed }" aria-hidden="true">
+    <canvas v-show="!failed" ref="canvas" />
     <div class="xp-atmosphere-glow xp-atmosphere-glow--lilac" />
     <div class="xp-atmosphere-glow xp-atmosphere-glow--mint" />
     <div class="xp-atmosphere-glow xp-atmosphere-glow--peach" />
@@ -402,3 +418,15 @@ onBeforeUnmount(() => {
     <div class="xp-atmosphere-vignette" />
   </div>
 </template>
+
+<style scoped>
+/* Without WebGL the canvas contributes nothing, so the wrapper carries the
+   paper ground itself and the glow layers become the whole backdrop. */
+.xp-atmosphere--fallback {
+  background: var(--xp-bg);
+}
+
+.xp-atmosphere--fallback .xp-atmosphere-glow {
+  opacity: 0.55;
+}
+</style>

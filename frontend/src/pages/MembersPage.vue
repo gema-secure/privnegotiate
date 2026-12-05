@@ -345,7 +345,7 @@ onMounted(() => {
 .xp-member-card-note {
   margin: auto 0 0;
   color: var(--xp-faint);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.8;
 }
 
@@ -359,7 +359,7 @@ onMounted(() => {
 .xp-member-card-kicker {
   color: var(--xp-lilac);
   font-family: var(--xp-mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.12em;
 }
 
@@ -387,14 +387,14 @@ onMounted(() => {
 
 .xp-member-facts dt {
   color: var(--xp-muted);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.08em;
 }
 
 .xp-member-facts dd {
   margin: 0;
   color: var(--xp-ink);
-  font-size: 10px;
+  font-size: 12px;
   text-align: right;
 }
 

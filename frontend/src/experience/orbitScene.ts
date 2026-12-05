@@ -94,8 +94,10 @@ export function createOrbitScene(canvas: HTMLCanvasElement, count: number, names
   const planMat = material(new THREE.ShaderMaterial({
     uniforms: { uGather: { value: 0 }, uOpacity: { value: 0 }, uTime: { value: 0 }, uDpr: { value: 1 }, uPanel: { value: new THREE.Vector4(0, 0, 1, 1) }, uViewport: { value: new THREE.Vector2(1, 1) }, uRaster: { value: new THREE.Vector2(1440, 1000) } },
     vertexShader: `attribute vec2 aGlyph;attribute float aCoverage;attribute float aSeed;uniform float uGather;uniform float uTime;uniform float uDpr;uniform vec4 uPanel;uniform vec2 uViewport;uniform vec2 uRaster;varying float vCoverage;
-      void main(){vec3 origin=position;origin.x+=sin(aSeed*39.+uTime*.3)*(1.-uGather)*.4;vec4 source=projectionMatrix*modelViewMatrix*vec4(origin,1.);vec2 screen=uPanel.xy+aGlyph*uPanel.zw;vec4 end=vec4(screen.x*2.-1.,1.-screen.y*2.,0.,1.);float settle=smoothstep(aSeed*.10,1.,uGather);gl_Position=mix(source/source.w,end,settle);float spacing=min(uPanel.z*uViewport.x/uRaster.x,uPanel.w*uViewport.y/uRaster.y)*1.5;gl_PointSize=mix(1.7*uDpr,max(.85,spacing*1.32)*uDpr,settle);vCoverage=aCoverage;}`,
-    fragmentShader: `uniform float uOpacity;varying float vCoverage;void main(){float r=length(gl_PointCoord-.5)*2.;float a=(1.-smoothstep(.65,1.,r))*vCoverage*uOpacity;if(a<.015)discard;gl_FragColor=vec4(.16,.13,.11,a);}`,
+      void main(){vec3 origin=position;origin.x+=sin(aSeed*39.+uTime*.3)*(1.-uGather)*.4;vec4 source=projectionMatrix*modelViewMatrix*vec4(origin,1.);vec2 screen=uPanel.xy+aGlyph*uPanel.zw;vec4 end=vec4(screen.x*2.-1.,1.-screen.y*2.,0.,1.);float settle=smoothstep(aSeed*.10,1.,uGather);gl_Position=mix(source/source.w,end,settle);float spacing=min(uPanel.z*uViewport.x/uRaster.x,uPanel.w*uViewport.y/uRaster.y);gl_PointSize=mix(1.7*uDpr,max(1.,spacing*1.5)*uDpr,settle);vCoverage=aCoverage;}`,
+    // A tight edge keeps each sample crisp; the old .65 falloff smeared every
+    // dot into its neighbour and made the lettering look out of focus.
+    fragmentShader: `uniform float uOpacity;varying float vCoverage;void main(){float r=length(gl_PointCoord-.5)*2.;float a=(1.-smoothstep(.84,1.,r))*vCoverage*uOpacity;if(a<.015)discard;gl_FragColor=vec4(.16,.13,.11,a);}`,
     transparent: true, blending: THREE.NormalBlending, depthTest: false, depthWrite: false,
   }));
   const planPoints = new THREE.Points(planGeometry, planMat);planPoints.frustumCulled=false;planPoints.renderOrder=20;scene.add(planPoints);
@@ -131,7 +133,7 @@ export function createOrbitScene(canvas: HTMLCanvasElement, count: number, names
     t.fillStyle = "#7a6e62";t.font = `${mobile ? 31 : 36}px "Microsoft YaHei",sans-serif`;t.fillText("让每一次选择，都有归处。", mobile ? 35 : 50, mobile ? 965 : 875);
     const data=t.getImageData(0,0,c.width,c.height).data;
     const glyphs:number[]=[], origins:number[]=[], coverage:number[]=[], particleSeeds:number[]=[];
-    const rng=random(579), spacing=1.5;
+    const rng=random(579), spacing=1.0;
     for(let y=0;y<c.height;y+=spacing) for(let x=0;x<c.width;x+=spacing){
       const offset=(Math.floor(y)*c.width+Math.floor(x))*4, alpha=data[offset+3];if(alpha<24)continue;
       glyphs.push(x/c.width,y/c.height);coverage.push(alpha/255*(.62+data[offset]/255*.38));
@@ -146,12 +148,16 @@ export function createOrbitScene(canvas: HTMLCanvasElement, count: number, names
   const ripples = Array.from({ length: 18 }, () => new THREE.Vector4(-10, -10, -100, 0));let rippleIndex = 0, timeNow = 0, width = 1, height = 1;
   const postScene = new THREE.Scene(), postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const postMaterial = material(new THREE.ShaderMaterial({
-    uniforms: { uScene: { value: target.texture }, uResolution: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uRipples: { value: ripples }, uClarity: { value: 0 } },
+    uniforms: { uScene: { value: target.texture }, uResolution: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uRipples: { value: ripples }, uClarity: { value: 0 }, uRippleActive: { value: 0 } },
     vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}",
-    fragmentShader: `precision highp float;varying vec2 vUv;uniform sampler2D uScene;uniform vec2 uResolution;uniform float uTime;uniform vec4 uRipples[18];uniform float uClarity;
+    fragmentShader: `precision highp float;varying vec2 vUv;uniform sampler2D uScene;uniform vec2 uResolution;uniform float uTime;uniform vec4 uRipples[18];uniform float uClarity;uniform float uRippleActive;
       void main(){vec2 uv=vUv;vec2 offset=vec2(0.);float foam=0.;float aspect=uResolution.x/uResolution.y;
-        for(int i=0;i<18;i++){float age=uTime-uRipples[i].z;if(age>=0.&&age<2.){vec2 d=(uv-uRipples[i].xy)*vec2(aspect,1.);float r=length(d);float radius=age*.24;float env=exp(-pow((r-radius)*24.,2.))*exp(-age*1.5)*uRipples[i].w;float wave=sin((r-radius)*125.);offset+=normalize(d+vec2(.0001))*wave*env*.009/vec2(aspect,1.);foam+=pow(max(0.,cos((r-radius)*125.)),12.)*env*.09;}}
-        float maxOffset=mix(.025,.0032,uClarity);offset=clamp(offset,vec2(-maxOffset),vec2(maxOffset));vec2 at=clamp(uv+offset,.001,.999);vec3 col=texture2D(uScene,at).rgb;vec3 bloom=vec3(0.);
+        // The ripple loop touches every pixel, so it only runs while at least
+        // one wave is still alive.
+        if(uRippleActive>.5){for(int i=0;i<18;i++){float age=uTime-uRipples[i].z;if(age>=0.&&age<2.){vec2 d=(uv-uRipples[i].xy)*vec2(aspect,1.);float r=length(d);float radius=age*.24;float env=exp(-pow((r-radius)*24.,2.))*exp(-age*1.5)*uRipples[i].w;float wave=sin((r-radius)*125.);offset+=normalize(d+vec2(.0001))*wave*env*.009/vec2(aspect,1.);foam+=pow(max(0.,cos((r-radius)*125.)),12.)*env*.09;}}}
+        // Once the proposal has settled the lettering must stay sharp, so the
+        // refraction budget drops close to zero instead of merely shrinking.
+        float maxOffset=mix(.025,.0006,uClarity);offset=clamp(offset,vec2(-maxOffset),vec2(maxOffset));vec2 at=clamp(uv+offset,.001,.999);vec3 col=texture2D(uScene,at).rgb;vec3 bloom=vec3(0.);
         for(int j=0;j<8;j++){float a=float(j)*.785398;vec2 d=vec2(cos(a),sin(a));vec3 s=texture2D(uScene,at+d*vec2(4.,4.)/uResolution).rgb;vec3 q=texture2D(uScene,at+d*vec2(13.,13.)/uResolution).rgb;bloom+=max(s-.56,0.)*.12+max(q-.64,0.)*.08;}
         // Bloom added highlights for a dark ground; on paper it would blow the
         // frame out, so the ripple only tints and the edges get a light vignette.
@@ -182,6 +188,9 @@ export function createOrbitScene(canvas: HTMLCanvasElement, count: number, names
     }
     dustGeometry.attributes.position.needsUpdate = true;dustMat.uniforms.uFormation.value = formation;dustMat.uniforms.uOpacity.value = 1 - smooth(.86, .97, p);waterMat.uniforms.uReveal.value = formation;waterMat.uniforms.uTime.value = timeNow;
     planMat.uniforms.uGather.value=smooth(.73,.965,p);planMat.uniforms.uOpacity.value=smooth(.71,.84,p);planMat.uniforms.uTime.value=timeNow;postMaterial.uniforms.uClarity.value=smooth(.77,.96,p);
+    // Skip the per-pixel ripple loop entirely once every wave has decayed.
+    let active = 0;for (const wave of ripples) { const age = timeNow - wave.z; if (age >= 0 && age < 2) { active = 1; break; } }
+    postMaterial.uniforms.uRippleActive.value = active;
     renderer.setRenderTarget(target);renderer.render(scene, camera);renderer.setRenderTarget(null);renderer.render(postScene, postCamera);
     return nodes.map(node => { point.copy(node).project(camera);return { x: (point.x * .5 + .5) * 100, y: (-point.y * .5 + .5) * 100, visible: point.z < 1 && point.x > -1.1 && point.x < 1.1 && point.y > -.85 && point.y < .75 && p < .88, scale: clamp(22 / camera.position.distanceTo(node), .65, 1.15) }; });
   }

@@ -91,7 +91,7 @@ svg {
   background: rgba(246, 241, 232, 0.66);
   backdrop-filter: blur(12px);
   color: #9c8fae;
-  font: 9px/1 "Segoe UI", "Microsoft YaHei", sans-serif;
+  font: 12px/1 "Segoe UI", "Microsoft YaHei", sans-serif;
   letter-spacing: 2px;
   animation: map-float 7s ease-in-out infinite;
 }
@@ -113,7 +113,7 @@ svg {
 }
 @media (max-width: 900px) {
   .xp-map { width: min(380px, 78vw); margin: 0 auto; }
-  .xp-map-label { font-size: 8px; padding: 5px 10px; }
+  .xp-map-label { font-size: 11px; padding: 5px 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .xp-map::before, .xp-map-rings, .xp-map-label { animation: none; }

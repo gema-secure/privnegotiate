@@ -380,7 +380,7 @@ onMounted(() => {
   padding-bottom: 4px;
   border-bottom: 1px solid var(--xp-line-strong);
   color: var(--xp-ink-strong);
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.06em;
   transition:
     color 0.25s ease,

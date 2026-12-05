@@ -12,7 +12,7 @@ import { useScrollChoreography } from "../composables/useScrollChoreography";
 import { api, errorMessage } from "../api";
 import { statusLabel, statusTone, yuan } from "../format";
 import { TERMINAL_STATUSES } from "../polling";
-import { detectScenario, iconForCategory, paletteFor, SCENARIO_VOICE } from "../scenario";
+import { iconForCategory, paletteFor, resolveScenario, SCENARIO_VOICE } from "../scenario";
 import { useNegotiationState } from "../useNegotiationState";
 import type { Candidate } from "../types";
 import type { XpCardDeckItem } from "../components/deck/types";
@@ -26,11 +26,12 @@ const tab = ref<"recommended" | "all">("recommended");
 
 
 const recommendation = computed(() => pub.value?.recommendation ?? null);
-// 场景自适应语气：按公开的分类与候选名识别聚餐/出游/通用，标题随之切换
+// 场景自适应语气：优先用服务端持久化的场景，缺失时才按分类与候选名识别
 const voice = computed(() => {
   const candidates = pub.value?.candidates ?? [];
   return SCENARIO_VOICE[
-    detectScenario(
+    resolveScenario(
+      pub.value?.scenario_key,
       candidates.map((item) => item.category),
       candidates.map((item) => item.name),
     )
@@ -286,11 +287,16 @@ const nextAction = computed<NextAction | null>(() => {
     case "BEST_EFFORT":
       if (!me.value?.confirmation) {
         return {
-          title:
-            p.status === "BEST_EFFORT"
-              ? "已到轮数上限，当前方案仍待确认"
+          title: p.recommendation?.requires_attribute_confirmation
+            ? "当前方案仍有属性事实待核实"
+            : p.status === "BEST_EFFORT"
+              ? p.recommendation?.stopping_reason === "NO_NEW_QUESTIONS"
+                ? "没有新的可作答题，当前方案仍待确认"
+                : "已到轮数上限，当前方案仍待确认"
               : "方案连续两轮未变，请你私下确认",
-          text: "稳定不等于同意。你的确认只针对当前版本，也可以先提出顾虑。",
+          text: p.recommendation?.requires_attribute_confirmation
+            ? "暂定可行不等于可以定案；发起者核实属性后会生成新版本。"
+            : "稳定不等于同意。你的确认只针对当前版本，也可以先提出顾虑。",
           label: "查看并私下确认",
           to: `${base}/me/confirm`,
           kind: p.status === "BEST_EFFORT" ? "amber" : "",
@@ -600,7 +606,7 @@ onMounted(() => {
 .xp-board-card-kicker {
   color: var(--xp-lilac);
   font-family: var(--xp-mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.12em;
 }
 
@@ -616,7 +622,7 @@ onMounted(() => {
 .xp-board-card-meta {
   margin: 0;
   color: var(--xp-muted);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.04em;
 }
 
@@ -629,7 +635,7 @@ onMounted(() => {
   padding-top: 12px;
   border-top: 1px solid var(--xp-line);
   color: var(--xp-faint);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.8;
 }
 

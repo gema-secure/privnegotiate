@@ -1,0 +1,54 @@
+feat(frontend): 适配版本化协商新流程字段，并放大字号、锐化星轨文字
+
+在 83f235a 的新 UI 上按成员 A 的字段清单移植适配，字段含义以
+docs/contracts/api-2026-12-01.md 为准。
+
+类型与接口
+- NegotiationStatus 增加 PREPARING
+- 新增 ScenarioKey（dining/dorm/travel/outing/team_building/generic）
+- PublicResult 增加 solver_status、stopping_reason、optimality_scope、
+  explanation_code、absolute_gap、quantization_bound、
+  requires_attribute_confirmation、unconfirmed_candidate_ids
+- PublicNegotiation 增加 scenario_key、scenario_version、domain_config
+- CreatedNegotiation 增加 scenario_key、scenario_version
+- CreateNegotiationBody 增加 scenario_key；MenuImageItem 增加 attributes
+
+场景层
+- detectScenario 改为 resolveScenario：服务端持久化的 scenario_key 优先，
+  关键词识别只兼容旧数据
+- SCENARIO_VOICE 与 SCENARIO_PRESETS 补齐 dorm、travel、team_building
+- format.ts 增加 PREPARING 的文案与 muted 色调
+
+页面
+- CreatePage：场景默认 generic、预设填充带入 row.attributes、提交
+  scenario_key、回填历史协商场景、预算与单价下限放宽到 0、
+  菜单截图识别仅在 dining 场景显示
+- BoardPage：BEST_EFFORT 区分属性待核实 / 无新题 / 轮数上限三种文案
+- ConfirmPage：requires_attribute_confirmation 时阻止接受定案并展示
+  unconfirmed_candidate_ids 提示
+- ResultPage 与 ConfirmPage：推荐来源改为「当前估计偏好模型下最优/可行」
+- chat/derive.ts：确认话术按属性待核实与 stopping_reason 分支
+
+审查发现
+- StageAtmosphere 环线 buildRing 仍是 AdditiveBlending，浅底下过淡，
+  改为 NormalBlending
+- StageAtmosphere 的 WebGLRenderer 增加 try/catch，three 动态导入失败也
+  捕获；无 WebGL 时隐藏画布并保留 CSS 光晕层作为降级
+
+字号
+- 全局过小字号上调：5–7px→11px、8px→11px、9–10px→12px、
+  10.5–11.5px→13px、12–12.5px→14px、13–14px→15px、14.5–15px→16px。
+  clamp() 内的流体字号不动，16px 及以上不动
+
+星轨文字清晰度
+- 粒子采样间距 1.5→1.0（42599→96940 粒子），点边缘柔化由 .65 收窄到 .84
+- 定案后折射上限 .0032→.0006，避免波纹继续扰动文字
+- 去掉 DOM 层深色 text-shadow，浅底下会晕染文字
+- 后处理增加 uRippleActive 开关，无活跃波纹时跳过每像素 18 次循环，
+  实测帧时间 180ms→86ms
+
+验证
+- npm test 11/11 通过（新增 scenario 测试 2 项）
+- vue-tsc 无错，npm run build 成功
+- 浏览器核对首页 6 张场景卡、创建页 5 个预设与三态属性带入、
+  星轨粒子文字清晰度、最小字号 11px、移动端无横向溢出，零报错
