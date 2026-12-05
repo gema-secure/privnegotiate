@@ -23,7 +23,7 @@
   border-bottom: 1px solid rgba(227, 172, 114, 0.3);
   background: rgba(255, 250, 240, 0.96);
   color: #dfc3a7;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.7;
   letter-spacing: 0.3px;
 }
@@ -31,13 +31,13 @@
 .xp-offline .xp-btn {
   min-height: 30px;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .xp-btn--small {
   min-height: 34px;
   padding: 0 11px;
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.8px;
 }
 
@@ -55,14 +55,14 @@
 
 .xp-user-name b {
   color: var(--xp-ink);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
 }
 
 .xp-user-name span {
   color: var(--xp-muted);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.4px;
   white-space: nowrap;
 }
@@ -102,7 +102,7 @@
     gap: 0;
   }
   .xp-public-header .xp-status {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
