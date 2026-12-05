@@ -10,7 +10,7 @@ import XpPageState from "../components/XpPageState.vue";
 import type { SharedPlanCard } from "../experience/types";
 import { api, errorMessage } from "../api";
 import { statusLabel, yuan } from "../format";
-import { resolveScenario, SCENARIO_VOICE } from "../scenario";
+import { detectScenario, SCENARIO_VOICE } from "../scenario";
 import { shareOrDownloadCard } from "../shareCard";
 import { useNegotiationState } from "../useNegotiationState";
 
@@ -29,8 +29,7 @@ const recommendation = computed(() => pub.value?.recommendation ?? null);
 const voice = computed(() => {
   const candidates = pub.value?.candidates ?? [];
   return SCENARIO_VOICE[
-    resolveScenario(
-      pub.value?.scenario_key,
+    detectScenario(
       candidates.map((item) => item.category),
       candidates.map((item) => item.name),
     )
@@ -215,7 +214,7 @@ onMounted(refresh);
             {{ recommendation.candidate_ids.length }}
             <small>/ {{ pub.conditions.exact_count }}</small>
           </div>
-          <p class="xp-metric-desc">{{ recommendation.source === "optimal" ? "当前估计偏好模型下最优" : "当前估计偏好模型下可行" }}</p>
+          <p class="xp-metric-desc">{{ recommendation.source === "optimal" ? "最优推荐" : "可行推荐" }}</p>
         </div>
         <div class="xp-metric">
           <div class="xp-metric-label"><AppIcon name="clock" :size="15" /> 协商轮次</div>

@@ -17,7 +17,6 @@ import type {
   OrganizerConcern,
   OrganizerDecisionResult,
   PublicNegotiation,
-  ScenarioKey,
   SubmitAnswerResult,
 } from "./types";
 
@@ -114,8 +113,6 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 export interface CreateNegotiationBody {
   title: string;
   initiator_name: string;
-  /** 创建时显式提交场景，由服务端持久化；旧数据靠关键词识别兼容。 */
-  scenario_key?: ScenarioKey;
   /** 声明的小组人数，后端范围 3–15；低于 3 或超过上限会被拒绝。 */
   member_count: number;
   candidates: CandidateDraft[];
@@ -129,8 +126,6 @@ export interface MenuImageItem {
   name: string;
   price: string;
   category: string;
-  /** 菜单识别结果可带三态属性，直接进入候选草稿。 */
-  attributes?: CandidateAttributeInput[];
 }
 
 export interface MenuImageResult {

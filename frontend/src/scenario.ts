@@ -1,14 +1,12 @@
 /**
- * 场景层：一个协商机制 × 多个场景（聚餐 / 寝室 / 旅游 / 出游 / 团建 / 通用）。
+ * 场景层：一个协商机制 × 多个场景（聚餐 / 出游 / 通用）。
  *
- * 场景由创建请求显式提交并由服务端持久化，resolveScenario 优先采用服务端
- * 下发的 scenario_key；关键词识别只用于兼容没有该字段的旧数据。
- * SCENARIO_VOICE 提供语气文案，SCENARIO_PRESETS 提供创建页速填示例。
+ * detectScenario 只依据已公开的分类与候选名称做关键词计分，不引入任何
+ * 新的持久化字段；SCENARIO_VOICE 提供语气自适应文案，SCENARIO_PRESETS
+ * 提供创建页的场景速填示例（13 项，满足 13–30 候选约束）。
  */
 
-import type { ScenarioKey } from "./types";
-
-export type Scenario = ScenarioKey;
+export type Scenario = "dining" | "outing" | "generic";
 
 export interface ScenarioVoice {
   label: string;
@@ -20,16 +18,10 @@ export interface ScenarioVoice {
   shareBanner: string;
 }
 
-export interface ScenarioPresetAttribute {
-  key: string;
-  state: "present" | "absent" | "unknown";
-}
-
 export interface ScenarioPresetRow {
   name: string;
   price: string;
   category: string;
-  attributes?: ScenarioPresetAttribute[];
 }
 
 export interface ScenarioPreset {
@@ -52,7 +44,6 @@ function score(text: string, rule: RegExp): number {
   return matches ? matches.length : 0;
 }
 
-/** 旧数据兼容：只依据已公开的分类与候选名称做关键词计分。 */
 export function detectScenario(
   categories: readonly string[],
   names: readonly string[] = [],
@@ -65,24 +56,6 @@ export function detectScenario(
   return "generic";
 }
 
-/**
- * 解析场景：服务端持久化的 scenario_key 优先，识别不出的键值与缺失字段
- * 一律退回关键词识别，保证旧数据仍然可读。
- */
-export function resolveScenario(
-  key: unknown,
-  categories: readonly string[],
-  names: readonly string[] = [],
-): Scenario {
-  if (
-    typeof key === "string" &&
-    Object.prototype.hasOwnProperty.call(SCENARIO_VOICE, key)
-  ) {
-    return key as Scenario;
-  }
-  return detectScenario(categories, names);
-}
-
 export const SCENARIO_VOICE: Record<Scenario, ScenarioVoice> = {
   dining: {
     label: "聚餐",
@@ -93,24 +66,6 @@ export const SCENARIO_VOICE: Record<Scenario, ScenarioVoice> = {
     proposalTitle: "给这顿饭的一份提案",
     shareBanner: "这次一起吃",
   },
-  dorm: {
-    label: "寝室",
-    homeTitle: "作息不同，也能把话说开。",
-    homeDesc: "先私下说清安静、灯光与休息需求，再形成一份大家都愿意接受的寝室约定。",
-    homeCta: "发起一次寝室协商",
-    finalTitle: "这份约定，就这样定。",
-    proposalTitle: "给这间寝室的一份约定",
-    shareBanner: "这次一起住",
-  },
-  travel: {
-    label: "旅游",
-    homeTitle: "想去哪、玩什么，不用猜。",
-    homeDesc: "从城市、预算与偏好出发，生成可核实的活动候选，再协商出一份共同行程。",
-    homeCta: "发起一次旅游协商",
-    finalTitle: "这次旅行，就这样出发。",
-    proposalTitle: "给这次旅行的一份提案",
-    shareBanner: "这次一起走",
-  },
   outing: {
     label: "出游",
     homeTitle: "周末去哪，现在就能定。",
@@ -119,15 +74,6 @@ export const SCENARIO_VOICE: Record<Scenario, ScenarioVoice> = {
     finalTitle: "这次，就这样出发。",
     proposalTitle: "给这次出行的一份提案",
     shareBanner: "这次一起出发",
-  },
-  team_building: {
-    label: "团建",
-    homeTitle: "团建不用少数服从多数。",
-    homeDesc: "在活动、运动和娱乐候选中，选出满足大家私密底线的组合。",
-    homeCta: "发起一次团建协商",
-    finalTitle: "这次团建，就这样定。",
-    proposalTitle: "给这次团建的一份提案",
-    shareBanner: "这次一起参与",
   },
   generic: {
     label: "共同决定",
@@ -165,33 +111,6 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     ],
   },
   {
-    key: "dorm",
-    label: "寝室",
-    emoji: "🏠",
-    titlePlaceholder: "例如：四人间作息约定",
-    budgetYuan: 0,
-    count: 3,
-    rows: [
-      { name: "协议 A：23:00 后安静、耳机交流、主灯关闭后保留台灯", price: "0", category: "协议" },
-      { name: "协议 B：23:30 后安静、00:00 关闭主灯、耳机交流", price: "0", category: "协议" },
-      { name: "协议 C：22:30 后安静、23:00 关闭主灯、耳机交流", price: "0", category: "协议" },
-    ],
-  },
-  {
-    key: "travel",
-    label: "旅游",
-    emoji: "✈️",
-    titlePlaceholder: "例如：周末两天一夜周边游",
-    budgetYuan: 1200,
-    count: 4,
-    rows: [
-      { name: "山地徒步", price: "90", category: "活动", attributes: [{ key: "强度", state: "present" }] },
-      { name: "主题乐园", price: "240", category: "活动", attributes: [{ key: "强度", state: "present" }] },
-      { name: "城市博物馆", price: "0", category: "活动", attributes: [{ key: "室内", state: "present" }] },
-      { name: "古镇夜游", price: "0", category: "活动", attributes: [{ key: "费用待核实", state: "unknown" }] },
-    ],
-  },
-  {
     key: "outing",
     label: "出游",
     emoji: "🚐",
@@ -212,29 +131,6 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
       { name: "咖啡馆下午茶", price: "38", category: "餐饮" },
       { name: "烧烤晚餐", price: "75", category: "餐饮" },
       { name: "特产伴手礼", price: "50", category: "购物" },
-    ],
-  },
-  {
-    key: "team_building",
-    label: "团建",
-    emoji: "团",
-    titlePlaceholder: "例如：四季度部门团建",
-    budgetYuan: 1500,
-    count: 3,
-    rows: [
-      { name: "破冰桌游", price: "120", category: "破冰", attributes: [{ key: "室内", state: "present" }, { key: "低强度", state: "present" }] },
-      { name: "团队密室", price: "480", category: "益智", attributes: [{ key: "室内", state: "present" }] },
-      { name: "剧本推理", price: "420", category: "益智", attributes: [{ key: "室内", state: "present" }] },
-      { name: "卡丁车体验", price: "680", category: "运动", attributes: [{ key: "室内", state: "present" }, { key: "低强度", state: "absent" }] },
-      { name: "飞盘活动", price: "300", category: "运动", attributes: [{ key: "室内", state: "absent" }, { key: "低强度", state: "absent" }] },
-      { name: "羽毛球包场", price: "240", category: "运动", attributes: [{ key: "室内", state: "present" }] },
-      { name: "户外徒步向导", price: "360", category: "户外", attributes: [{ key: "室内", state: "absent" }, { key: "无障碍", state: "unknown" }] },
-      { name: "露营装备包", price: "520", category: "户外", attributes: [{ key: "室内", state: "absent" }] },
-      { name: "手作工坊", price: "450", category: "手作", attributes: [{ key: "室内", state: "present" }, { key: "低强度", state: "present" }] },
-      { name: "烘焙体验", price: "390", category: "手作", attributes: [{ key: "室内", state: "present" }, { key: "低强度", state: "present" }] },
-      { name: "KTV包场", price: "360", category: "娱乐", attributes: [{ key: "室内", state: "present" }] },
-      { name: "观影包场", price: "480", category: "娱乐", attributes: [{ key: "室内", state: "present" }, { key: "低强度", state: "present" }] },
-      { name: "团队聚餐", price: "600", category: "餐饮", attributes: [{ key: "室内", state: "present" }] },
     ],
   },
 ];

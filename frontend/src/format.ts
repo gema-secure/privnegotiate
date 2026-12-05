@@ -2,7 +2,6 @@ import type { NegotiationStatus } from "./types";
 
 const STATUS_LABELS: Record<NegotiationStatus, string> = {
   CREATED: "已创建",
-  PREPARING: "准备中",
   COLLECTING_BOTTOMLINE: "收集底线中",
   CHECKING_FEASIBILITY: "检查可行性",
   INFEASIBLE: "暂无可行组合",
@@ -23,7 +22,6 @@ const STATUS_LABELS: Record<NegotiationStatus, string> = {
 
 const STATUS_TONES: Record<NegotiationStatus, "green" | "amber" | "red" | "muted"> = {
   CREATED: "muted",
-  PREPARING: "muted",
   COLLECTING_BOTTOMLINE: "amber",
   CHECKING_FEASIBILITY: "muted",
   INFEASIBLE: "red",

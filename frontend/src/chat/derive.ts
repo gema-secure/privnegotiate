@@ -242,13 +242,9 @@ export function deriveMessages(
         side: "yi",
         kind: "ask",
         text:
-          pub.recommendation.requires_attribute_confirmation
-            ? "当前方案仍依赖未确认属性来满足硬底线，请先完成核实；暂定可行不等于可以定案。"
-            : pub.status === "BEST_EFFORT"
-              ? pub.recommendation.stopping_reason === "NO_NEW_QUESTIONS"
-                ? "已经没有新的可作答题，当前方案需要每个人私下确认——这不等于全员同意。"
-                : "已到轮数上限，当前方案需要每个人私下确认——稳定不等于同意。"
-              : "方案连续两轮没变，需要每个人私下确认——稳定不等于同意。",
+          pub.status === "BEST_EFFORT"
+            ? "已到轮数上限，当前方案需要每个人私下确认——稳定不等于同意。"
+            : "方案连续两轮没变，需要每个人私下确认——稳定不等于同意。",
         // 本人历史里已展示过该版本时不重复发卡（匿名访客才需要卡片）
         card:
           pub.recommendation.result_version > maxHistoryVersion
