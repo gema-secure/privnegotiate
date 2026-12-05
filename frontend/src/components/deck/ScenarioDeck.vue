@@ -203,7 +203,7 @@ function target(key: string): string {
   max-width: 560px;
   margin: 12px auto 0;
   color: var(--xp-muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.9;
   overflow-wrap: anywhere;
 }
@@ -252,7 +252,7 @@ function target(key: string): string {
   padding-right: 42px;
   color: var(--xp-cream-muted);
   font-family: var(--xp-mono);
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 0.1em;
 }
 
@@ -289,7 +289,7 @@ function target(key: string): string {
   margin: 9px 0 0;
   overflow: hidden;
   color: var(--xp-cream-muted);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.85;
   text-align: center;
   overflow-wrap: anywhere;
@@ -301,7 +301,7 @@ function target(key: string): string {
   margin-top: 10px;
   color: var(--xp-cream-muted);
   font-family: var(--xp-mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.04em;
   text-align: center;
 }
@@ -319,7 +319,7 @@ function target(key: string): string {
   background: #2e2821;
   color: #fffdf8;
   font-family: var(--xp-font);
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.04em;
   cursor: pointer;
   transition:
@@ -350,7 +350,7 @@ function target(key: string): string {
 .xp-scenario-back-kicker {
   color: var(--xp-lilac);
   font-family: var(--xp-mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.14em;
 }
 
@@ -365,7 +365,7 @@ function target(key: string): string {
 .xp-scenario-back p {
   margin: 12px 0 0;
   color: var(--xp-muted);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.9;
 }
 
@@ -386,14 +386,14 @@ function target(key: string): string {
 
 .xp-scenario-facts dt {
   color: var(--xp-muted);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.08em;
 }
 
 .xp-scenario-facts dd {
   margin: 0;
   color: var(--xp-ink);
-  font-size: 10px;
+  font-size: 12px;
   text-align: right;
 }
 
@@ -413,7 +413,7 @@ function target(key: string): string {
 .xp-scenario-hint {
   margin: clamp(14px, 2.5vh, 26px) 0 0;
   color: var(--xp-faint);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-align: center;
 }
@@ -468,7 +468,7 @@ function target(key: string): string {
 
   .xp-scenario-head p {
     margin-left: 0;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .xp-scenario-cards {

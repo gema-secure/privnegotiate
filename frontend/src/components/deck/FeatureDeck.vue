@@ -237,7 +237,7 @@ onBeforeUnmount(() => {
   max-width: 540px;
   margin: 12px auto 0;
   color: var(--xp-muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.9;
 }
 
@@ -289,12 +289,12 @@ onBeforeUnmount(() => {
   padding-right: 96px;
   color: var(--xp-cream-muted);
   font-family: var(--xp-mono);
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 0.12em;
 }
 
 .xp-feature-index {
-  font-size: 11px;
+  font-size: 13px;
   color: #8b7ba6;
 }
 
@@ -309,7 +309,7 @@ onBeforeUnmount(() => {
 .xp-feature-face p {
   margin: 12px 0 0;
   color: var(--xp-cream-muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.9;
 }
 
@@ -318,7 +318,7 @@ onBeforeUnmount(() => {
   padding-top: 16px;
   color: #9a8fa8;
   font-family: var(--xp-mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.1em;
 }
 
@@ -334,7 +334,7 @@ onBeforeUnmount(() => {
 .xp-feature-back-kicker {
   color: var(--xp-lilac);
   font-family: var(--xp-mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.14em;
 }
 
@@ -349,7 +349,7 @@ onBeforeUnmount(() => {
 .xp-feature-back p {
   margin: 12px 0 0;
   color: var(--xp-muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.9;
 }
 
@@ -365,7 +365,7 @@ onBeforeUnmount(() => {
   padding-bottom: 7px;
   border-bottom: 1px solid var(--xp-line);
   color: var(--xp-ink);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.7;
 }
 

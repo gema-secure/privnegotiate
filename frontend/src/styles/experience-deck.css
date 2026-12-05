@@ -133,7 +133,7 @@
   box-shadow: 0 10px 26px rgba(74, 54, 36, 0.16);
   color: var(--xp-ink);
   font-family: var(--xp-font);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   line-height: 1;
   cursor: pointer;
@@ -160,7 +160,7 @@
 }
 
 .xp-card3d-toggle-glyph {
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1;
   color: var(--xp-lilac);
 }
@@ -198,7 +198,7 @@
   background: transparent;
   color: var(--xp-muted);
   font-family: var(--xp-font);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   text-align: left;
   opacity: 0.52;
@@ -229,7 +229,7 @@
 
 .xp-chapter-index {
   font-family: var(--xp-mono);
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   opacity: 0.72;
 }

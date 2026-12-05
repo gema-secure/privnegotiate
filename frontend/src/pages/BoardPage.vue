@@ -600,7 +600,7 @@ onMounted(() => {
 .xp-board-card-kicker {
   color: var(--xp-lilac);
   font-family: var(--xp-mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.12em;
 }
 
@@ -616,7 +616,7 @@ onMounted(() => {
 .xp-board-card-meta {
   margin: 0;
   color: var(--xp-muted);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.04em;
 }
 
@@ -629,7 +629,7 @@ onMounted(() => {
   padding-top: 12px;
   border-top: 1px solid var(--xp-line);
   color: var(--xp-faint);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.8;
 }
 
